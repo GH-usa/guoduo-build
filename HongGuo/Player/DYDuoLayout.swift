@@ -186,7 +186,6 @@ extension View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     func dyCommentStatusVisibility(hidden: Bool) -> some View {
         self
     }

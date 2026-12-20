@@ -355,8 +355,8 @@ struct HGMineView: View {
         guard g == refreshGen else { return }
         account = st
         guard account?.signedIn == true else { cloud = []; cloudFavorites = []; reserved = []; info = nil; return }
-        async let h = Result { try await HGAPI.cloudHistoryAll() }
-        async let f = Result { try await HGAPI.cloudFavorites() }
+        async let h = HGCatch { try await HGAPI.cloudHistoryAll() }
+        async let f = HGCatch { try await HGAPI.cloudFavorites() }
         async let i = try? HGAPI.accountInfo()
         async let r = try? HGAPI.reservations()
         let (iv, rv, hv, fv) = (await i, await r, await h, await f)
