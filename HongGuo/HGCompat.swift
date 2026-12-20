@@ -129,6 +129,114 @@ extension View {
     }
 }
 
+/// 分页 ScrollView 的「当前第几页」观察器。
+/// iOS 17 的 .scrollPosition(id:) 在向下滑一段再滑回旧页时不会更新绑定，
+/// 推荐页就会停在新的那一页：旧页只剩封面、没有 chrome，声音却还在放。
+/// 这里直接盯 UIScrollView 的 contentOffset，停稳后按页高算索引，连读两次一致才上报。
+struct HGPageIndexObserver: UIViewRepresentable {
+    var pageHeight: CGFloat
+    var pageCount: Int
+    var onPage: (Int) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> HGPageIndexProbeView {
+        let v = HGPageIndexProbeView()
+        v.coordinator = context.coordinator
+        context.coordinator.probe = v
+        return v
+    }
+
+    func updateUIView(_ uiView: HGPageIndexProbeView, context: Context) {
+        context.coordinator.pageHeight = pageHeight
+        context.coordinator.pageCount = pageCount
+        context.coordinator.onPage = onPage
+        context.coordinator.attach(from: uiView)
+    }
+
+    final class Coordinator {
+        var pageHeight: CGFloat = 1
+        var pageCount = 0
+        var onPage: ((Int) -> Void)?
+        weak var probe: HGPageIndexProbeView?
+        weak var scrollView: UIScrollView?
+        private var observations: [NSKeyValueObservation] = []
+        private var checkWork: DispatchWorkItem?
+        private var candidate = -1
+        private var committed = -1
+
+        func attach(from view: UIView) {
+            var ancestor = view.superview
+            while let cur = ancestor {
+                if let sv = cur as? UIScrollView {
+                    if sv !== scrollView { bind(sv) } else { scheduleCheck() }
+                    return
+                }
+                ancestor = cur.superview
+            }
+        }
+
+        private func bind(_ sv: UIScrollView) {
+            observations.forEach { $0.invalidate() }
+            observations.removeAll()
+            scrollView = sv
+            // 只 KVO contentOffset（明确支持）；isDragging/isDecelerating 不是 KVO 属性
+            observations.append(sv.observe(\.contentOffset, options: [.initial, .new]) { [weak self] _, _ in
+                self?.retries = 0
+                self?.scheduleCheck()
+            })
+            retries = 0
+            scheduleCheck()
+        }
+
+        private var retries = 0
+
+        private func scheduleCheck(delay: Double = 0.16) {
+            checkWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.check() }
+            checkWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        }
+
+        private func check() {
+            guard let sv = scrollView, pageHeight > 2, pageCount > 0 else { return }
+            if sv.isDragging || sv.isDecelerating || sv.isTracking {
+                // 还在滑：滑停之前重试，避免最后一帧刚好落在减速动画里
+                if retries < 40 {
+                    retries += 1
+                    scheduleCheck(delay: 0.12)
+                }
+                return
+            }
+            retries = 0
+            let y = sv.contentOffset.y + sv.adjustedContentInset.top
+            let idx = min(max(Int((y / pageHeight).rounded()), 0), pageCount - 1)
+            if idx == committed { candidate = idx; return }
+            // 连读两次一致才提交：程序化滚动动画的中间帧不会把页面带偏
+            if idx == candidate {
+                committed = idx
+                onPage?(idx)
+            } else {
+                candidate = idx
+                scheduleCheck(delay: 0.12)
+            }
+        }
+    }
+}
+
+final class HGPageIndexProbeView: UIView {
+    weak var coordinator: HGPageIndexObserver.Coordinator?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.coordinator?.attach(from: self)
+        }
+    }
+}
+
 // Xcode 27 / 新 Swift 才支持把 async 闭包交给 Result(catching:)，
 // 这里给出等价包装，保证 Xcode 26 能编。
 func HGCatch<T>(_ body: @escaping @Sendable () async throws -> T) async -> Result<T, Error> {

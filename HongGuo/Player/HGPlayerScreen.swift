@@ -727,13 +727,25 @@ struct HGPlayerScreen: View {
             }
             // DouDuo 默认模式的数值：栏整体 offset(x: -9)（compact）、栏底 56、整行离底 max(安全区,18)+36；进度条在这 36 里
             HStack(alignment: .bottom, spacing: 12) {
-                if showInfo { info(ep).transition(.opacity).accessibilityIdentifier("hg.player.info") }
+                VStack(alignment: .leading, spacing: 10) {
+                    // 动作栏平铺在剧名上方：小图标、无胶囊底
+                    railRow
+                    if showInfo {
+                        info(ep)
+                            .transition(.opacity)
+                            .accessibilityIdentifier("hg.player.info")
+                    }
+                }
                 Spacer(minLength: 0)
                 VStack(spacing: DDMedia.actionGroupSpacing) {
                     if backOnRail {
                         backButton.frame(width: DDMedia.actionColumnWidth)
                     }
-                    rail
+                    // 动作栏已经平铺到标题上方：这里保留原有的透明占位，返回键和「更多」位置不变
+                    ZStack(alignment: .bottom) {
+                        rail.opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+                        moreButton.frame(width: DDMedia.actionColumnWidth)
+                    }
                 }
                 // 中线对齐首页标签栏胶囊 + 推荐页进出（从胶囊的位置长出来 / 缩回去）。
                 // 放在下面各 offset 之内：几何代理读到的是它们都生效后的真实位置
@@ -875,6 +887,21 @@ struct HGPlayerScreen: View {
         }
     }
 
+    /// 「更多」：跟原来一样是玻璃圆，只是动作栏已经平铺，单独留在右下角。
+    private var moreButton: some View {
+        Button { showMore = true } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: DDMedia.moreGlyphSize, weight: .regular, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(width: railCapsuleWidth, height: railCapsuleWidth)
+                .contentShape(Circle())
+                .ddMediaGlassCircle()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("更多")
+        .accessibilityIdentifier("hg.more")
+    }
+
     private func goBack() { if let feed { feed.back() } else { dismiss() } }
 
     /// 极简返回键：DouDuo 极简入口同款——外圈是视频进度（环 50pt、线宽 3.2、底轨 22%，12 点顺时针，拖进度变粗）；
@@ -998,8 +1025,8 @@ struct HGPlayerScreen: View {
         .ddMediaLabelShadow()
     }
 
-    /// DouDuo 同款右侧栏：玻璃胶囊（点赞 / 评论 / 收藏）+ 玻璃圆「更多」（铺满在更多里）
-    private var rail: some View {
+    /// 动作栏条目（点赞 / 评论 / 收藏 / 沉浸式）：竖栏和标题上方的平铺栏共用同一份。
+    private var railItems: [DDActionRail.Item] {
         let fav = library.isFavorite(session.series.id)
         let liked = library.isLiked(session.episode.vid)
         let stat = session.episodeStat
@@ -1023,7 +1050,18 @@ struct HGPlayerScreen: View {
                            icon: immersiveOn ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                            text: "沉浸式", glyphScale: 0.72) { toggleImmersive() })
         // 铺满按钮从右侧栏挪进「更多」（hg.more.fill）；双指捏合照样能切
-        return DDActionRail(items: items, width: railCapsuleWidth) { showMore = true }
+        return items
+    }
+
+    /// 平铺在短剧标题上方的动作栏：小图标、无胶囊底，直接压在画面上。
+    private var railRow: some View {
+        DDActionRailRow(items: railItems)
+    }
+
+    /// DouDuo 同款右侧栏：玻璃胶囊（点赞 / 评论 / 收藏）+ 玻璃圆「更多」（铺满在更多里）
+    private var rail: some View {
+        let fav = library.isFavorite(session.series.id)
+        return DDActionRail(items: railItems, width: railCapsuleWidth) { showMore = true }
             .overlay(alignment: .topLeading) {
                 if commentTip {
                     // 宽 0 + 右对齐：气泡从栏左边缘往左长，不会出屏

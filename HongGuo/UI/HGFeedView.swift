@@ -380,6 +380,16 @@ struct HGFeedView: View {
                                     .id(item.id)
                             }
                         }
+                        .background(
+                            // iOS 17 回滚时不更新 scrollPosition，这里按 offset 兜底上报当前页
+                            HGPageIndexObserver(pageHeight: max(geo.height, 1),
+                                                pageCount: model.items.count) { idx in
+                                guard model.items.indices.contains(idx) else { return }
+                                let id = model.items[idx].id
+                                if current != id { current = id }
+                            }
+                            .frame(width: 0, height: 0)
+                        )
                         .scrollTargetLayout()
                         .hgDisableScrollToTop()   // 点屏幕顶部不再跳回第一部
                     }
