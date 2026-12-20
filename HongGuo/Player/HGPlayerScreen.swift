@@ -535,8 +535,6 @@ struct HGPlayerScreen: View {
             .scrollPosition(id: $page)
             .scrollIndicators(.hidden)
             .scrollDisabled(seeking)
-                }
-            }
             .ignoresSafeArea()
             .background(Color.black)
             .offset(x: edgeOffset)
