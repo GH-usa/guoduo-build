@@ -377,7 +377,7 @@ struct HGShelfHome: View {
         .task(id: category.id) { await loadCategory() }
         .task(id: selectedItem?.id) { await loadTint() }
         .task(id: settledID) { await loadInfo() }
-        .task(id: "\(settledID ?? "")|\(autoplay)|\(HGRootRouter.shared.player == nil)") { await autoPreview() }
+        .task(id: autoPreviewKey) { await autoPreview() }
         .onChange(of: category.id) { _, _ in position = 0; anchorID = nil; frozenOrder = continueItems.map(\.series_id) }
         .onChange(of: continueItems.map(\.series_id)) { old, ids in
             // 冻结用变化前的顺序（变化后的已经把刚看的挪到最前了）
@@ -916,6 +916,12 @@ struct HGShelfHome: View {
     }
 
     /// 停在一盒上就开始放（不再额外等：取详情、片源、缓冲本身就要时间）；续播的从断点放
+    /// 拆开插值表达式，避免 Swift 类型检查超时
+    @MainActor private var autoPreviewKey: String {
+        let busy = HGRootRouter.shared.player != nil
+        return "\(settledID ?? "")|\(autoplay)|\(busy)"
+    }
+
     private func autoPreview() async {
         guard autoplay, let it = selectedItem, settledID != nil, it.series.upcoming != true, !dockOpen else { preview.cancel(); return }
         // 从播放页退回来：盒面已经接回了那台播放器在放，别重来
