@@ -361,7 +361,12 @@ struct HGPlayerScreen: View {
             if phase == .background, !HGBackgroundPlayback.enabled, !session.pip.active, !session.pip.starting { session.pauseForBackground() }
         }
         .onChange(of: session.lockedBoost) { _, _ in restartLockBadgeTimer() }
-        .onChange(of: session.index, initial: true) { _, _ in prefetchLaterSeasons() }
+        .onChange(of: session.index, initial: true) { _, _ in
+            prefetchLaterSeasons()
+            if userScale != 1 { userScale = 1 }
+            if pinchScale != 1 { pinchScale = 1 }
+            if edgeOffset != 0 { edgeOffset = 0 }
+        }
         .onChange(of: clean) { _, v in restartLockBadgeTimer(); immersive.lastClean = v }
         // 沉浸式：播放满 5 秒藏菜单；暂停立刻出菜单
         .onChange(of: wantsAutoClean, initial: true) { _, want in scheduleClean(want) }
@@ -1570,9 +1575,11 @@ final class HGPlayerLayerView: UIView {
     private var stallTimer: Timer?
     private var stallTicks = 0
     private var stallFixes = 0
+    private var slowSizeTicks = 0
+    private var forceDisplay = false
     var container: CGSize = .zero
     weak var pip: DYPictureInPicture?
-    var onReadyForDisplay: ((Bool) -> Void)? { didSet { onReadyForDisplay?(playerLayer.isReadyForDisplay && resolved) } }
+    var onReadyForDisplay: ((Bool) -> Void)? { didSet { reportReady(force: true) } }
     private var readyObs: NSKeyValueObservation?
     private var sizeObs: NSKeyValueObservation?
     private var detached: AVPlayer?
@@ -1664,9 +1671,21 @@ final class HGPlayerLayerView: UIView {
     }
 
     private func stallTick() {
-        guard window != nil, let p = playerLayer.player, p.timeControlStatus == .playing, !arming else {
+        guard window != nil, let p = playerLayer.player else { return }
+        reportReady()
+        guard p.timeControlStatus == .playing, !arming else {
             stallTicks = 0
             return
+        }
+        if !resolved, !forceDisplay {
+            slowSizeTicks += 1
+            if slowSizeTicks >= 4 {
+                forceDisplay = true
+                playerLayer.opacity = 1
+                playerLayer.videoGravity = .resizeAspect
+                reportReady(force: true)
+                HGTrace.log("尺寸 2s 未就绪 → 先 FIT 放出画面")
+            }
         }
         if playerLayer.isReadyForDisplay {
             stallTicks = 0
@@ -1714,13 +1733,14 @@ final class HGPlayerLayerView: UIView {
     }
 
     /// 只有「画面层有帧 + 铺满方式已按本集尺寸定好」才算出帧（撤海报）
-    func reportReady() {
-        let r = playerLayer.isReadyForDisplay && resolved
-        if r, arming { return }   // 重挂后先把海报留住，等当前位置那一帧解出来
-        guard reported != r else { return }
+    func reportReady(force: Bool = false) {
+        let r = playerLayer.isReadyForDisplay && (resolved || forceDisplay)
+        if r, arming, !force { return }   // 重挂后先把海报留住，等当前位置那一帧解出来
+        if !force, reported == r { return }
         reported = r
         HGTrace.log("layer ready=\(r) gravity=\(playerLayer.videoGravity == .resizeAspectFill ? "FILL" : "FIT") bounds=\(Int(bounds.width))x\(Int(bounds.height))")
-        onReadyForDisplay?(r)
+        let cb = onReadyForDisplay
+        DispatchQueue.main.async { cb?(r) }
     }
 
     func applyGravity() {
@@ -1744,6 +1764,7 @@ final class HGPlayerLayerView: UIView {
         resolvedItem = item
         if playerLayer.opacity != 1 { playerLayer.opacity = 1 }
         CATransaction.commit()
+        reportReady()
     }
 }
 
