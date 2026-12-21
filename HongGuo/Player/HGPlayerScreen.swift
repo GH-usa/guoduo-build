@@ -1738,10 +1738,11 @@ final class HGPlayerLayerView: UIView {
         let item = playerLayer.player?.currentItem
         guard let item, case let size = item.presentationSize, size.width > 1, size.height > 1,
               box.width > 1, box.height > 1 else {
-            // 尺寸还没到：先藏着，不按默认方式露一帧
-            if !resolved, playerLayer.opacity != 0 {
-                CATransaction.begin(); CATransaction.setDisableActions(true); playerLayer.opacity = 0; CATransaction.commit()
-            }
+            // 尺寸还没到：用 FIT 先放出来，绝不能藏着（藏着就是黑屏只有声音）
+            CATransaction.begin(); CATransaction.setDisableActions(true)
+            if playerLayer.videoGravity != .resizeAspect { playerLayer.videoGravity = .resizeAspect }
+            if playerLayer.opacity != 1 { playerLayer.opacity = 1 }
+            CATransaction.commit()
             return
         }
         let g: AVLayerVideoGravity = DYVideoFit.presentation(fillWidth: fillWidth, videoAspect: size.width / size.height,
