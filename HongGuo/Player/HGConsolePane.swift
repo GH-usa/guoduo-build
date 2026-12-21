@@ -302,10 +302,6 @@ struct HGConsolePane: View {
                     tile("arrow.up.left.and.arrow.down.right.rectangle", "沉浸式", on: immersive, id: "hg.console.immersive") {
                         onToggleImmersive()
                     }
-                    tile(deskLight ? "light.max" : "light.min", "环境光", on: deskLight, id: "hg.console.ambient") {
-                        withAnimation(.easeOut(duration: 0.3)) { deskLight.toggle() }
-                        flash(deskLight ? "环境光投影：开" : "环境光投影：关")
-                    }
                     tile("tv", castActive ? "停止投屏" : "投到电视", on: castActive, id: "hg.console.tv") { onCast() }
                     VStack(spacing: 4) {
                         HGAirPlayButton().frame(width: 30, height: 26)

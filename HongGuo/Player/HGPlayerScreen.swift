@@ -595,25 +595,13 @@ struct HGPlayerScreen: View {
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
             // 这一块不放在「是不是当前集」的分支里——切集时视图身份不变，滑动途中不拆不装、不重新淡入
             if let s = session.slot(for: i) {
-                if ambientLevel > 0 {
-                    DYAmbientBackdrop(player: s.player, output: s.output, active: true,
-                                      dim: Double(ambientLevel) / 100, fillWidth: fillWidth,
-                                      seed: session.ambientSeeds[ep.vid])
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                        .accessibilityIdentifier(i == session.index ? "hg.player.ambient" : "hg.player.ambient.side")
-                }
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
                              isCurrent: i == session.index,
                              onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) })
                     .scaleEffect(i == session.index ? userScale * pinchScale : 1)
                     .clipped()
-            } else if let poster = session.posters[ep.vid], ambientLevel > 0, let seed = session.ambientSeeds[ep.vid] {
-                Image(uiImage: seed).resizable().scaledToFill()
-                    .frame(width: size.width, height: size.height).clipped()
-                    .overlay(Color.black.opacity(Double(ambientLevel) / 100))
-                    .ignoresSafeArea().allowsHitTesting(false)
-                    .overlay { posterView(poster, size: size).allowsHitTesting(false) }
+            } else if let poster = session.posters[ep.vid] {
+                posterView(poster, size: size).allowsHitTesting(false)
             }
             // 画面层还没出第一帧：盖首帧海报（有的话），没有就模糊封面
             if !session.isDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil {
