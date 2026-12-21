@@ -193,22 +193,6 @@ struct HGAboutScreen: View {
                             chevronColor: HGTheme.textTertiary, rowBackground: HGTheme.groupedRow)
 
             Section {
-                Button { Task { await check() } } label: {
-                    HGSettingRow(icon: "arrow.triangle.2.circlepath", tint: HGTheme.settingBlue, title: "检查更新") {
-                        switch state {
-                        case .idle: EmptyView()
-                        case .checking: ProgressView().controlSize(.small)
-                        case .upToDate(let v): Text("已是最新 v\(v)").font(.footnote).foregroundStyle(HGTheme.textSecondary)
-                        case .failed(let m): Text(m).font(.footnote).foregroundStyle(HGTheme.accent).lineLimit(2).multilineTextAlignment(.trailing)
-                        }
-                    }
-                }
-                .disabled(state == .checking)
-                .accessibilityIdentifier("hg.about.check")
-                Button { openURL(HGUpdateChecker.releasesURL) } label: {
-                    HGSettingRow(icon: "list.bullet.rectangle.fill", tint: HGTheme.settingBlue, title: "历史版本与更新说明") { link }
-                }
-                .accessibilityIdentifier("hg.about.releases")
                 Button { openURL(HGUpdateChecker.repoURL) } label: {
                     HGSettingRow(icon: "chevron.left.forwardslash.chevron.right", tint: HGTheme.settingGray, title: "果多开源仓库",
                                  subtitle: HGUpdateChecker.repo) { link }

@@ -741,11 +741,7 @@ struct HGPlayerScreen: View {
                     if backOnRail {
                         backButton.frame(width: DDMedia.actionColumnWidth)
                     }
-                    // 动作栏已经平铺到标题上方：这里保留原有的透明占位，返回键和「更多」位置不变
-                    ZStack(alignment: .bottom) {
-                        rail.opacity(0).allowsHitTesting(false).accessibilityHidden(true)
-                        moreButton.frame(width: DDMedia.actionColumnWidth)
-                    }
+                    moreButton.frame(width: DDMedia.actionColumnWidth)
                 }
                 // 中线对齐首页标签栏胶囊 + 推荐页进出（从胶囊的位置长出来 / 缩回去）。
                 // 放在下面各 offset 之内：几何代理读到的是它们都生效后的真实位置
@@ -880,7 +876,7 @@ struct HGPlayerScreen: View {
                     .foregroundStyle(.white)
                     .frame(width: railCapsuleWidth, height: railCapsuleWidth)
                     .contentShape(Circle())
-                    .ddMediaGlassCircle()
+                    .ddMediaSoftCircle()
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("hg.player.close")
@@ -895,7 +891,7 @@ struct HGPlayerScreen: View {
                 .foregroundStyle(.white)
                 .frame(width: railCapsuleWidth, height: railCapsuleWidth)
                 .contentShape(Circle())
-                .ddMediaGlassCircle()
+                .ddMediaSoftCircle()
         }
         .buttonStyle(.plain)
         .accessibilityLabel("更多")

@@ -186,8 +186,6 @@ struct HGRootView: View {
     @State private var router = HGRootRouter.shared
     @State private var feed = HGFeedModel.shared
     @State private var storageDemo = false
-    /// 启动检查到的新版本（DouDuo 同款：关掉 / 去更新后这个版本不再自动弹）
-    @State private var launchUpdate: HGUpdate?
     /// 首页主题：奈飞（默认）/ 红果（旧发现页）（「我的 → 设置」切）
     @AppStorage(HGHomeStyle.key) private var homeStyle = HGHomeStyle.netflix.rawValue
     var body: some View {
@@ -254,15 +252,6 @@ struct HGRootView: View {
                     UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "hg.account.beat")
                     _ = try? await HGAPI.accountStatus()   // 会话过期被登出：库切回游客
                 }
-            }
-            .task {
-                // 等首屏稳定再查，不跟推荐流抢网络
-                try? await Task.sleep(for: .seconds(3))
-                launchUpdate = await HGUpdateChecker.checkAtLaunch()
-            }
-            .sheet(item: $launchUpdate, onDismiss: nil) { u in
-                HGUpdateSheet(update: u)
-                    .onDisappear { HGUpdateChecker.dismiss(u) }
             }
             // 统一通知：新通知打开 App 弹一次（屏幕上有更新提示 / 播放器时先不弹）
             .modifier(ODNoticeHost(accent: HGTheme.accent))

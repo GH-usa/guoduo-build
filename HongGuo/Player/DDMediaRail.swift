@@ -53,6 +53,16 @@ extension View {
 
     /// 视频上的玻璃控件始终按暗色渲染
     func ddMediaGlassCircle(_ tint: Color? = nil) -> some View { ddGlassCircle(tint).environment(\.colorScheme, .dark) }
+
+    /// 返回 / 更多：比动作栏更透的圆底（不完全透明，亮暗画面上都能看清）
+    func ddMediaSoftCircle() -> some View {
+        background {
+            ZStack {
+                Circle().fill(Color.black.opacity(0.20))
+                Circle().strokeBorder(.white.opacity(0.18), lineWidth: 0.7)
+            }
+        }
+    }
     func ddMediaGlassCapsule() -> some View { ddGlassCapsule().environment(\.colorScheme, .dark) }
 
     /// DouDuo themeShadow(.mediaLabel)

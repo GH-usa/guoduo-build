@@ -246,3 +246,72 @@ func HGCatch<T>(_ body: @escaping @Sendable () async throws -> T) async -> Resul
         return .failure(error)
     }
 }
+
+/// 翻页认页探针：挂在每一页的背景上，只有正对自己那一屏的页才会上报。
+/// iOS 17 的 scrollPosition 在回滚时不更新，这里改用真实几何兜底。
+struct HGPageCenterProbe: UIViewRepresentable {
+    var onCenter: () -> Void
+
+    func makeUIView(context: Context) -> ProbeView { ProbeView() }
+
+    func updateUIView(_ uiView: ProbeView, context: Context) {
+        uiView.onCenter = onCenter
+        uiView.bindSoon()
+    }
+
+    final class ProbeView: UIView {
+        var onCenter: (() -> Void)?
+        private weak var scroll: UIScrollView?
+        private var observation: NSKeyValueObservation?
+        private var reported = false
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window == nil {
+                observation = nil
+                scroll = nil
+                reported = false
+                return
+            }
+            DispatchQueue.main.async { [weak self] in self?.bindSoon() }
+        }
+
+        func bindSoon(retries: Int = 24) {
+            guard window != nil, retries > 0 else { return }
+            if let sv = enclosingScroll() {
+                if scroll !== sv {
+                    scroll = sv
+                    observation = sv.observe(\.contentOffset, options: [.initial, .new]) { [weak self] _, _ in
+                        DispatchQueue.main.async { self?.evaluate() }
+                    }
+                }
+                evaluate()
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                    self?.bindSoon(retries: retries - 1)
+                }
+            }
+        }
+
+        private func enclosingScroll() -> UIScrollView? {
+            var v: UIView? = superview
+            while let cur = v {
+                if let sv = cur as? UIScrollView { return sv }
+                v = cur.superview
+            }
+            return nil
+        }
+
+        private func evaluate() {
+            guard let win = window, bounds.height > 1 else { return }
+            let rect = convert(bounds, to: win)
+            let dy = abs(rect.midY - win.bounds.midY)
+            let centered = dy <= rect.height * 0.34 && rect.height >= win.bounds.height * 0.55
+            guard centered else { reported = false; return }
+            guard !reported else { return }
+            reported = true
+            let cb = onCenter
+            DispatchQueue.main.async { cb?() }
+        }
+    }
+}
