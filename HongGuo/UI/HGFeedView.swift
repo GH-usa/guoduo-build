@@ -511,15 +511,11 @@ struct HGFeedView: View {
                 next: { step(+1, from: item.id) },
                 previous: { step(-1, from: item.id) }))
                 .id(item.id)
-        } else if item.id == warmID, let warm {
-            // 下一部：真画面停在第一帧，滑的过程中就能看到
-            ZStack {
-                Color.black
-                HGVideoLayer(player: warm.player, fillWidth: fillWidth, pip: warm.pip)
-            }
-            .clipped()
-            .allowsHitTesting(false)
         } else {
+            // 相邻页（含预热页）只放封面。视频层必须归转正后的播放页独有：
+            // 预热页也挂 HGVideoLayer 的话，转正时 SwiftUI 会把同一个 view 移走再拆掉，
+            // 表现就是「有声音、有弹幕，画面永远停在模糊环境底」。
+
             // 相邻页：封面占位（片子已经在本地，滑到就开播）
             ZStack {
                 HGCover(url: item.series.coverURL).blur(radius: 18).opacity(0.4)
