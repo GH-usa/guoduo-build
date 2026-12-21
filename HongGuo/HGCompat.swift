@@ -247,30 +247,36 @@ func HGCatch<T>(_ body: @escaping @Sendable () async throws -> T) async -> Resul
     }
 }
 
-/// 翻页认页探针：挂在每一页的背景上，只有正对自己那一屏的页才会上报。
-/// iOS 17 的 scrollPosition 在回滚时不更新，这里改用真实几何兜底。
-struct HGPageCenterProbe: UIViewRepresentable {
-    var onCenter: () -> Void
+/// 翻页认页：直接读宿主 UIScrollView 的 contentOffset 算页号。
+/// 不依赖 scrollPosition 的回调，也不依赖 SwiftUI 的拖动手势（页里的手势视图会把它吞掉）。
+struct HGPageOffsetProbe: UIViewRepresentable {
+    var pageHeight: CGFloat
+    var pageCount: Int
+    var onPage: (Int) -> Void
 
     func makeUIView(context: Context) -> ProbeView { ProbeView() }
 
-    func updateUIView(_ uiView: ProbeView, context: Context) {
-        uiView.onCenter = onCenter
-        uiView.bindSoon()
+    func updateUIView(_ v: ProbeView, context: Context) {
+        v.pageHeight = pageHeight
+        v.pageCount = pageCount
+        v.onPage = onPage
+        v.bindSoon()
     }
 
     final class ProbeView: UIView {
-        var onCenter: (() -> Void)?
+        var pageHeight: CGFloat = 1
+        var pageCount = 0
+        var onPage: ((Int) -> Void)?
         private weak var scroll: UIScrollView?
         private var observation: NSKeyValueObservation?
-        private var reported = false
+        private var last = -1
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window == nil {
                 observation = nil
                 scroll = nil
-                reported = false
+                last = -1
                 return
             }
             DispatchQueue.main.async { [weak self] in self?.bindSoon() }
@@ -303,15 +309,17 @@ struct HGPageCenterProbe: UIViewRepresentable {
         }
 
         private func evaluate() {
-            guard let win = window, bounds.height > 1 else { return }
-            let rect = convert(bounds, to: win)
-            let dy = abs(rect.midY - win.bounds.midY)
-            let centered = dy <= rect.height * 0.34 && rect.height >= win.bounds.height * 0.55
-            guard centered else { reported = false; return }
-            guard !reported else { return }
-            reported = true
-            let cb = onCenter
-            DispatchQueue.main.async { cb?() }
+            guard let sv = scroll, pageHeight > 1, pageCount > 0 else { return }
+            let y = sv.contentOffset.y + sv.adjustedContentInset.top
+            let frac = y / pageHeight
+            let idx = Int(frac.rounded())
+            // 页已经基本停稳（92% 以上）才认，避免过渡中来回跳
+            guard abs(frac - CGFloat(idx)) <= 0.08 else { return }
+            let clamped = min(max(idx, 0), pageCount - 1)
+            guard clamped != last else { return }
+            last = clamped
+            let cb = onPage
+            DispatchQueue.main.async { cb?(clamped) }
         }
     }
 }
