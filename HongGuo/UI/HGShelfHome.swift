@@ -287,6 +287,8 @@ struct HGShelfHome: View {
         guard let items, items.indices.contains(selected) else { return nil }
         return items[selected]
     }
+    private var itemIDs: [String] { items?.map(\.id) ?? [] }
+    private var continueIDs: [String] { continueItems.map(\.series_id) }
     /// 停稳才有值：拖动中 / 没数据 = nil（片段预览、统计都等停稳再拉）
     private var settledID: String? { dragOrigin == nil ? selectedItem?.id : nil }
 
@@ -294,56 +296,23 @@ struct HGShelfHome: View {
         GeometryReader { geo in
             // 顶部安全区让出来自己排（台面铺到状态栏底下）：坐标原点 = 屏幕顶
             // 左右安全区（Duo 右侧竖着的状态列）也算进来：专辑、片名、分类胶囊按整块屏幕居中
-            let size = CGSize(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
+            let size: CGSize = CGSize(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
                               height: geo.size.height + geo.safeAreaInsets.top)
             // 半折叠（桌面姿态）：上半屏只放专辑，下半屏放信息 + 分类胶囊
-            let crease = HGTabletop.crease(geo).map { (top: $0.top + geo.safeAreaInsets.top, bottom: $0.bottom + geo.safeAreaInsets.top) }
+            let crease: (top: CGFloat, bottom: CGFloat)? = HGTabletop.crease(geo).map { (top: $0.top + geo.safeAreaInsets.top, bottom: $0.bottom + geo.safeAreaInsets.top) }
             // 直板机竖屏（细长）：片名 + 热度挪到盒子上面填空白，盒子下面只放选季
-            let tall = crease == nil && size.height / max(size.width, 1) > 1.75
+            let tall: Bool = crease == nil && size.height / max(size.width, 1) > 1.75
             // 直板机横屏（矮屏）：左边大盒子、右边信息栏 + 分类胶囊
-            let wide = crease == nil && size.width / max(size.height, 1) > 1.6 && size.height < 520
-            let inL = geo.safeAreaInsets.leading
-            let shelfW = (size.width - inL) * 0.5
-            let infoX = inL + shelfW + 4
-            let infoW = size.width - infoX - (capsuleLeft ? 12 : HGNavPlacement.reserve(left: false))
-            let top = max(geo.safeAreaInsets.top, 20) + 20 + (tall ? headerH : 0)
-            let g = crease.map { c in
+            let wide: Bool = crease == nil && size.width / max(size.height, 1) > 1.6 && size.height < 520
+            let inL: CGFloat = geo.safeAreaInsets.leading
+            let shelfW: CGFloat = (size.width - inL) * 0.5
+            let infoX: CGFloat = inL + shelfW + 4
+            let infoW: CGFloat = size.width - infoX - (capsuleLeft ? 12 : HGNavPlacement.reserve(left: false))
+            let top: CGFloat = max(geo.safeAreaInsets.top, 20) + 20 + (tall ? headerH : 0)
+            let g: HGShelfGeometry = crease.map { c in
                 HGShelfGeometry(width: size.width, top: max(geo.safeAreaInsets.top, 20) + 8, boxBottom: c.top)
             } ?? (wide ? HGShelfGeometry(regionX: inL, regionW: shelfW, top: 18, bottom: 14, height: size.height) : nil) ?? HGShelfGeometry(size: size, top: top, bottom: dockBottom + dockH + 14, captionH: tall ? tallCaptionH : captionH)
-            ZStack(alignment: .topLeading) {
-                if let items {
-                    if items.isEmpty {
-                        emptyState.frame(width: size.width, height: g.center.y + g.h / 2)
-                    } else {
-                        HGShelfStage(position: position, items: items, geo: g,
-                                     video: preview.player ?? preview.linger, videoID: preview.id ?? preview.lingerID)
-                            .frame(width: size.width, height: size.height, alignment: .topLeading)
-
-                            .allowsHitTesting(false)
-                            // 横屏：两边的盒子只在左半块里，不钻到信息栏底下
-                            .mask(alignment: .leading) {
-                                if wide {
-                                    LinearGradient(stops: [.init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
-                                                   startPoint: .leading, endPoint: .trailing)
-                                        .frame(width: inL + shelfW + 8)
-                                } else { Color.black }
-                            }
-                            .id(category.id)
-                            .transition(.opacity)
-                        if wide {
-                            widePanel(items, x: infoX, w: infoW, h: size.height - (dockBottom + dockH + 12))
-                        } else if let crease {
-                            // 下半屏信息从倒影的后半截开始（倒影越往下越淡，文字压在淡的那头）
-                            foldPanel(items, g: g, size: size, from: crease.bottom + g.h * HGShelfGeometry.reflection * 0.45)
-                        } else {
-                            caption(items, g: g, tall: tall, headerTop: top - headerH)
-                        }
-                    }
-                } else {
-                    ProgressView().tint(.white)
-                        .frame(width: size.width, height: g.center.y + g.h / 2)
-                }
-            }
+            pageContent(size: size, g: g, tall: tall, wide: wide, inL: inL, shelfW: shelfW, infoX: infoX, infoW: infoW, crease: crease)
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .contentShape(Rectangle())
             .gesture(drag(g))
@@ -379,13 +348,13 @@ struct HGShelfHome: View {
         .task(id: settledID) { await loadInfo() }
         .task(id: autoPreviewKey) { await autoPreview() }
         .onChange(of: category.id) { _, _ in position = 0; anchorID = nil; frozenOrder = continueItems.map(\.series_id) }
-        .onChange(of: continueItems.map(\.series_id)) { old, ids in
+        .onChange(of: continueIDs) { (old: [String], ids: [String]) in
             // 冻结用变化前的顺序（变化后的已经把刚看的挪到最前了）
             if frozenOrder.isEmpty { frozenOrder = old.isEmpty ? ids : old }
         }
         .onAppear { if router.player == nil { frozenOrder = continueItems.map(\.series_id) } }
         .onChange(of: settledID) { _, id in if let id { anchorID = id } }
-        .onChange(of: items?.map(\.id) ?? []) { _, ids in
+        .onChange(of: itemIDs) { (_, ids: [String]) in
             // 从播放页退回来，继续观看重新排序：别让盒子跳到别的剧，回到刚才那部
             guard dragOrigin == nil, let a = anchorID, let j = ids.firstIndex(of: a), j != selected else { return }
             position = CGFloat(j)
@@ -401,6 +370,46 @@ struct HGShelfHome: View {
         .navigationDestination(item: $openSeries) { HGDetailView(series: $0) }
         .hgPresentsPlayer($playing)
         .accessibilityIdentifier("hg.shelf")
+    }
+
+    @ViewBuilder
+    private func pageContent(size: CGSize, g: HGShelfGeometry, tall: Bool, wide: Bool,
+                             inL: CGFloat, shelfW: CGFloat, infoX: CGFloat, infoW: CGFloat,
+                             crease: (top: CGFloat, bottom: CGFloat)?) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let items {
+                if items.isEmpty {
+                    emptyState.frame(width: size.width, height: g.center.y + g.h / 2)
+                } else {
+                    HGShelfStage(position: position, items: items, geo: g,
+                                 video: preview.player ?? preview.linger, videoID: preview.id ?? preview.lingerID)
+                        .frame(width: size.width, height: size.height, alignment: .topLeading)
+
+                        .allowsHitTesting(false)
+                        // 横屏：两边的盒子只在左半块里，不钻到信息栏底下
+                        .mask(alignment: .leading) {
+                            if wide {
+                                LinearGradient(stops: [.init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: inL + shelfW + 8)
+                            } else { Color.black }
+                        }
+                        .id(category.id)
+                        .transition(.opacity)
+                    if wide {
+                        widePanel(items, x: infoX, w: infoW, h: size.height - (dockBottom + dockH + 12))
+                    } else if let crease {
+                        // 下半屏信息从倒影的后半截开始（倒影越往下越淡，文字压在淡的那头）
+                        foldPanel(items, g: g, size: size, from: crease.bottom + g.h * HGShelfGeometry.reflection * 0.45)
+                    } else {
+                        caption(items, g: g, tall: tall, headerTop: top - headerH)
+                    }
+                }
+            } else {
+                ProgressView().tint(.white)
+                    .frame(width: size.width, height: g.center.y + g.h / 2)
+            }
+        }
     }
 
     // MARK: 横屏右栏：片名（点了播放）/ 热度 / 标签 / 简介 / 选季，竖着居中；左右滑 = 翻专辑
