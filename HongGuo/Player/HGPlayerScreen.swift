@@ -597,6 +597,10 @@ struct HGPlayerScreen: View {
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         ZStack {
             Color.black
+            // 首帧海报垫底：画面层出帧后自然把它盖住，不再依赖 ready 回调撤封面
+            if let poster = session.posters[ep.vid] {
+                posterView(poster, size: size).allowsHitTesting(false)
+            }
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
             // 这一块不放在「是不是当前集」的分支里——切集时视图身份不变，滑动途中不拆不装、不重新淡入
             if let s = session.slot(for: i) {
@@ -605,19 +609,6 @@ struct HGPlayerScreen: View {
                              onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) })
                     .scaleEffect(i == session.index ? userScale * pinchScale : 1)
                     .clipped()
-            } else if let poster = session.posters[ep.vid] {
-                posterView(poster, size: size).allowsHitTesting(false)
-            }
-            // 画面层还没出第一帧：盖首帧海报（有的话），没有就模糊封面
-            if !session.isDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil {
-                if let poster = session.posters[ep.vid] {
-                    posterView(poster, size: size).allowsHitTesting(false)
-                } else {
-                    HGCover(url: session.series.coverURL).blur(radius: 18).opacity(0.35).allowsHitTesting(false)
-                    if i != session.index {
-                        Text("第 \(ep.number) 集").font(.headline).foregroundStyle(.white.opacity(0.7))
-                    }
-                }
             }
             if i == session.index {
                 // 沉浸式只藏菜单，弹幕照常
