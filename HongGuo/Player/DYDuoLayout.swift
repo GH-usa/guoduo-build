@@ -13,6 +13,8 @@ extension EnvironmentValues {
 }
 
 enum DYDuoMetrics {
+    /// 铰链合上（Duo 外屏）：画面层（UIKit）读这个，环境值传不进去
+    nonisolated(unsafe) static var hingeClosedNow = false
     /// 合屏竖屏视频左贴边试验；展开内屏与横屏内容不移动。
     static func closedPortraitVideoOffset(viewport: CGSize, videoAspect: Double,
                                           fills: Bool, isDuo: Bool, isClosed: Bool) -> CGFloat {
@@ -23,8 +25,7 @@ enum DYDuoMetrics {
     }
 
     static func hingeSplit(_ geo: GeometryProxy) -> (video: CGRect, panel: CGRect, book: Bool)? {
-        // iOS 27.1 折叠分区 API 在旧 SDK / 旧系统不可用，一律按不分屏处理
-        return nil
+        return nil  // iOS17: no fold API
     }
 
     static func videoCommentPanes(_ geo: GeometryProxy) -> (video: CGRect, panel: CGRect, book: Bool)? {
@@ -102,26 +103,17 @@ enum DYDuoMetrics {
     /// A system split or floating window can still receive the display's
     /// active hinge region. Only use it to lay out an app occupying the display.
     static var canUseFoldLayout: Bool {
-        guard #available(iOS 27.1, *),
-              let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene }).first(where: { $0.keyWindow != nil }) else { return false }
-        let space = scene.effectiveGeometry.coordinateSpace
-        let display = scene.screen.coordinateSpace
-        return DYLiveAdaptiveLayoutEngine.occupiesDisplay(
-            scene: display.convert(space.bounds, from: space), display: display.bounds)
+        return false
     }
 
     /// 折痕是否处于激活状态（半折叠）。iOS 27.1 以下恒为 false。
     static func foldIsActive(_ proxy: GeometryProxy) -> Bool {
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["DOUDUO_FOLD"] == "1" { return true }
-        #endif
         return false
     }
 
     /// 顶栏左移量：合屏时前摄挖孔压在右上，整排往左让出它的宽度，避免「推荐/直播」被啃掉。
     /// 只认靠上且靠右的 occlusion；下方/居中的（如外屏下缘）不动顶栏。
-    static func topBarLeftShift(_ geo: GeometryProxy) -> CGFloat {
+    static func topBarLeftShift(_ proxy: GeometryProxy) -> CGFloat {
         return 0
     }
 }
@@ -355,7 +347,7 @@ struct DYCommentPaneMetrics {
 
 
 extension View {
-    func dyDisableVerticalToolbar() -> some View {
+    @ViewBuilder func dyDisableVerticalToolbar() -> some View {
         self
     }
     @ViewBuilder func dyPanelGlass<S: Shape>(in shape: S) -> some View {
@@ -385,4 +377,8 @@ struct DYRailReservedNudge: ViewModifier {
     func body(content: Content) -> some View {
         content
     }
+}
+
+extension Notification.Name {
+    static let dyHingeChanged = Notification.Name("dy.hinge.changed")
 }

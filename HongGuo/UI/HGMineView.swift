@@ -17,6 +17,8 @@ struct HGMineView: View {
     @State private var showSettings = false
     @State private var resume: HGPlayerRequest?
     @AppStorage("hg.mine.shelf") private var shelf: Shelf = .history
+    @AppStorage(HGOffline.modeKey) private var offlineMode = false
+    @State private var offline = HGOffline.shared
     @State private var filter: Filter = .all
     @State private var managing = false
 
@@ -86,6 +88,15 @@ struct HGMineView: View {
                     }
                 }
                 Spacer(minLength: 0)
+                // 遥控果多 TV：跟扫一扫并排，不用钻进设置
+                NavigationLink { HGTVRemoteView() } label: {
+                    Image(systemName: "appletvremote.gen4").font(.system(size: 21, weight: .regular))
+                        .foregroundStyle(HGTheme.textPrimary)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("遥控")
+                .accessibilityIdentifier("hg.mine.remote")
                 // 扫一扫放到「我的」右上，不用钻进设置
                 Button { HGRootRouter.shared.scan() } label: {
                     Image(systemName: "qrcode.viewfinder").font(.system(size: 22, weight: .regular))
@@ -116,37 +127,55 @@ struct HGMineView: View {
         }
     }
 
-    // MARK: 快捷入口（我们能接的：追剧 / 预约 / 储存 / 设置）
+    // MARK: 快捷入口：一排图标，按屏宽均分（离线 / 下载 / 储存 / 设置）
 
     private var quickRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                quick("追剧", sub: "\(mergedFavorites.count) 部") { shelf = .favorites }
-                quick("预约", sub: signedIn ? "\(reserved.filter { $0.upcoming == true }.count) 部待上线" : "登录后同步") { shelf = .reserve }
-                NavigationLink { DYStorageScreen() } label: { quickLabel("储存", sub: "清理缓存") }.buttonStyle(.plain)
-                    .accessibilityIdentifier("hg.mine.storage")
-                quick("设置", sub: noticeStore.unread > 0 ? "有新通知" : feedbackStore.unreadCount > 0 ? "反馈有新进度" : "主题 / 缓存 / 更新") { showSettings = true }
-                    .accessibilityIdentifier("hg.mine.settings")
+        HStack(spacing: 0) {
+            // 离线播放：点一下切换，首页换成「离线影片」专辑架（坐飞机没网也能看）
+            Button {
+                offlineMode.toggle()
+                if offlineMode { HGRootRouter.shared.go(.discover) }
+            } label: {
+                quickTile(offlineMode ? "airplane.circle.fill" : "airplane", "离线",
+                          sub: offlineMode ? "已开启" : "\(offline.playable.count) 部可看", on: offlineMode)
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("hg.mine.offline")
+            NavigationLink { HGOfflineManager() } label: {
+                quickTile("arrow.down.circle", "下载",
+                          sub: offline.all.isEmpty ? "离线管理" : ByteCountFormatter.string(fromByteCount: offline.totalBytes, countStyle: .file))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("hg.mine.downloads")
+            NavigationLink { DYStorageScreen() } label: { quickTile("internaldrive", "储存", sub: "清理缓存") }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hg.mine.storage")
+            Button { showSettings = true } label: {
+                quickTile("gearshape", "设置", sub: noticeStore.unread > 0 ? "有新通知" : feedbackStore.unreadCount > 0 ? "反馈有进度" : "主题 / 更新",
+                          dot: noticeStore.unread > 0 || feedbackStore.unreadCount > 0)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("hg.mine.settings")
         }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        // 横向滚动视图默认把内容画进安全区（右侧主菜单下面）：裁在自己的宽度里
+        .padding(.vertical, 12)
+        .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: HGTheme.radius + 4, style: .continuous))
+        .padding(.horizontal, 16)
+    }
+
+    /// 图标在上、名字、一行小字；四格均分整行宽
+    private func quickTile(_ icon: String, _ t: String, sub: String, on: Bool = false, dot: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 21, weight: .regular))
+                .frame(height: 26)
+                .foregroundStyle(on ? HGTheme.accent : HGTheme.textPrimary)
+                .overlay(alignment: .topTrailing) {
+                    if dot { Circle().fill(HGTheme.accent).frame(width: 7, height: 7).offset(x: 4, y: -1) }
+                }
+            Text(t).font(.footnote.weight(.medium)).foregroundStyle(on ? HGTheme.accent : HGTheme.textPrimary)
+            Text(sub).font(.caption2).foregroundStyle(HGTheme.textTertiary).lineLimit(1).minimumScaleFactor(0.8)
+        }
         .frame(maxWidth: .infinity)
-        .clipped()
-    }
-
-    private func quick(_ t: String, sub: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { quickLabel(t, sub: sub) }.buttonStyle(.plain).accessibilityIdentifier("hg.mine.quick.\(t)")
-    }
-
-    private func quickLabel(_ t: String, sub: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(HGTheme.textPrimary)
-            Text(sub).font(.caption2).foregroundStyle(HGTheme.textSecondary).lineLimit(1)
-        }
-        .frame(width: 86, height: 50, alignment: .leading).padding(.leading, 12)
-        .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: HGTheme.radius + 2, style: .continuous))
+        .contentShape(Rectangle())
     }
 
     // MARK: 历史 / 收藏 / 点赞 / 预约
@@ -154,7 +183,7 @@ struct HGMineView: View {
     private var shelfTabs: some View {
         HStack(alignment: .firstTextBaseline, spacing: 22) {
             ForEach(Shelf.allCases, id: \.self) { t in
-                Button { shelf = t; managing = false } label: {
+                Button { shelf = t; managing = false; expanded = false } label: {
                     Text(t.rawValue).font(t == shelf ? .headline : .subheadline)
                         .foregroundStyle(t == shelf ? HGTheme.textPrimary : HGTheme.textSecondary)
                 }
@@ -210,8 +239,13 @@ struct HGMineView: View {
     /// 点过赞的剧（本机记录；红果账号的点赞列表没有公开接口）
     private var likedSeries: [HGSeries] { library.likedSeries }
 
+    /// 历史 / 收藏 / 点赞 / 预约：默认只露最近 6 部，其余折叠，点「展开」看全部
+    @State private var expanded = false
+    private static let foldLimit = 6
+
     @ViewBuilder private func grid(width: CGFloat) -> some View {
-        let list = cells
+        let full = cells
+        let list = expanded || managing ? full : Array(full.prefix(Self.foldLimit))
         if list.isEmpty {
             Text(emptyText).font(.footnote).foregroundStyle(HGTheme.textTertiary).frame(maxWidth: .infinity).padding(.vertical, 40)
         } else {
@@ -244,6 +278,20 @@ struct HGMineView: View {
                 }
             }
             .accessibilityIdentifier(shelf == .history ? "hg.shelf.history" : "hg.shelf.\(shelf)")
+            if full.count > Self.foldLimit && !managing {
+                Button { withAnimation(.snappy(duration: 0.25)) { expanded.toggle() } } label: {
+                    HStack(spacing: 4) {
+                        Text(expanded ? "收起" : "展开全部 \(full.count) 部")
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption2.weight(.semibold))
+                    }
+                    .font(.footnote).foregroundStyle(HGTheme.textSecondary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 10)
+                    .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: HGTheme.radius, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 12)
+                .accessibilityIdentifier("hg.mine.fold")
+            }
         }
     }
 
@@ -355,8 +403,8 @@ struct HGMineView: View {
         guard g == refreshGen else { return }
         account = st
         guard account?.signedIn == true else { cloud = []; cloudFavorites = []; reserved = []; info = nil; return }
-        async let h = HGCatch { try await HGAPI.cloudHistoryAll() }
-        async let f = HGCatch { try await HGAPI.cloudFavorites() }
+        async let h = Result { try await HGAPI.cloudHistoryAll() }
+        async let f = Result { try await HGAPI.cloudFavorites() }
         async let i = try? HGAPI.accountInfo()
         async let r = try? HGAPI.reservations()
         let (iv, rv, hv, fv) = (await i, await r, await h, await f)
@@ -783,19 +831,37 @@ struct HGMineSettings: View {
     let onLogout: () -> Void
     @AppStorage("hg.bgPlay.v2") private var bgPlay = false
     @AppStorage(DYVideoAmbient.key) private var ambientLevel = DYVideoAmbient.defaultLevel
-    @AppStorage(HGHomeStyle.key) private var homeStyle = HGHomeStyle.netflix.rawValue
+    @AppStorage(HGHomeStyle.key) private var homeStyle = HGHomeStyle.shelf.rawValue
     @AppStorage(HGAppearance.key) private var appearance = HGAppearance.dark.rawValue
     @AppStorage("hg.danmaku.on") private var danmakuOn = true
     @AppStorage(DYDanmakuPolicy.linesKey) private var danmakuLines = 0
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
     @AppStorage(HGImmersive.autoKey) private var autoImmersive = true
     @AppStorage(HGCameraCutout.key) private var cameraRing = true
+    @AppStorage(HGNavMetrics.leftKey) private var capsuleLeft = false
+    @AppStorage(HGNavPlacement.insetKey) private var navExtraInset = 0.0
+    @State private var gestureGuide = false
+    @AppStorage(DYNavTint.key) private var navTintRaw = DYNavTint.black.rawValue
+    @AppStorage(HGTwoFingerChoice.upKey) private var twoUp = HGTwoFingerChoice.upDefault.rawValue
+    @AppStorage(HGTwoFingerChoice.downKey) private var twoDown = HGTwoFingerChoice.downDefault.rawValue
     @AppStorage(HGNowPlaying.key) private var nowPlayingCard = true
     @State private var cacheBytes: Int64?
     @State private var feedback = FCFeedbackStore.shared
     @ObservedObject private var notices = ODNoticeStore.shared
 
     var body: some View {
+        settingsList
+            .overlay {
+                if gestureGuide {
+                    HGGestureGuideCard(items: HGGestureGuide.items(up: HGTwoFingerChoice(rawValue: twoUp) ?? .more,
+                                                                   down: HGTwoFingerChoice(rawValue: twoDown) ?? .immersive),
+                                       onDone: { withAnimation(.easeOut(duration: 0.2)) { gestureGuide = false } })
+                        .transition(.opacity)
+                }
+            }
+    }
+
+    private var settingsList: some View {
         List {
             Section {
                 HGSettingRow(icon: "circle.lefthalf.filled", tint: HGTheme.settingGray, title: "外观") {
@@ -809,13 +875,16 @@ struct HGMineSettings: View {
                     Picker("首页主题", selection: $homeStyle) {
                         Text("奈飞").tag(HGHomeStyle.netflix.rawValue)
                         Text("红果").tag(HGHomeStyle.classic.rawValue)
+                        Text("专辑").tag(HGHomeStyle.shelf.rawValue)
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: 132)
+                    .frame(width: 180)
                     .accessibilityIdentifier("hg.home.style")
                 }
             } header: { Text("外观") } footer: {
-                Text(homeStyle == HGHomeStyle.classic.rawValue ? "红果：两列瀑布流、榜单按分区排，跟红果 App 一样。" : "奈飞：大海报 + 一行一个榜单，横着滑。")
+                Text(homeStyle == HGHomeStyle.classic.rawValue ? "红果：两列瀑布流、榜单按分区排，跟红果 App 一样。"
+                     : homeStyle == HGHomeStyle.shelf.rawValue ? "专辑：一排影碟盒左右翻，点中间那盒播放；底部胶囊切换继续观看 / 我的追剧 / 各榜单。"
+                     : "奈飞：大海报 + 一行一个榜单，横着滑。")
             }
             .listRowBackground(HGTheme.groupedRow)
 
@@ -866,7 +935,56 @@ struct HGMineSettings: View {
                         .accessibilityIdentifier("hg.settings.nowPlayingCard")
                 }
             } header: { Text("播放") } footer: {
-                Text("手势：上下滑切集，左右滑快进快退，长按 2 倍速，双击点赞，双指捏合切铺满，双指左滑进剧集详情。")
+                Text("手势：上下滑切集，左右滑快进快退，长按 2 倍速，双击点赞，双指捏合切铺满，双指左滑详情、右滑返回，双指上 / 下滑按上面设置。")
+            }
+            .listRowBackground(HGTheme.groupedRow)
+
+            Section {
+                NavigationLink { DYNavTintScreen() } label: {
+                    HGSettingRow(icon: "paintpalette.fill", tint: HGTheme.settingOrange, title: "菜单胶囊颜色") {
+                        Text((DYNavTint(rawValue: navTintRaw) ?? .black).title).foregroundStyle(HGTheme.textSecondary)
+                    }
+                }
+                .accessibilityIdentifier("hg.settings.navTint")
+                HGSettingRow(icon: "sidebar.squares.right", tint: HGTheme.settingOrange, title: "菜单栏位置") {
+                    Picker("菜单栏位置", selection: $capsuleLeft) {
+                        Text("右下").tag(false)
+                        Text("左下").tag(true)
+                    }
+                    .pickerStyle(.segmented).frame(width: 120)
+                    .accessibilityIdentifier("hg.settings.capsuleSide")
+                }
+                // 展开 / 直板机竖屏时右侧状态胶囊会压住下胶囊：往里收一点
+                HGSettingRow(icon: "arrow.left.to.line", tint: HGTheme.settingOrange, title: "下胶囊离边") {
+                    HStack(spacing: 8) {
+                        Slider(value: $navExtraInset, in: 0...60, step: 2).frame(width: 120)
+                        Text("\(Int(navExtraInset))").monospacedDigit().foregroundStyle(HGTheme.textSecondary).frame(width: 26, alignment: .trailing)
+                    }
+                    .accessibilityIdentifier("hg.settings.navInset")
+                }
+                Button { gestureGuide = true } label: {
+                    HGSettingRow(icon: "questionmark.circle", tint: HGTheme.settingOrange, title: "手势说明") {
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(HGTheme.textSecondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hg.settings.gestureGuide")
+                HGSettingRow(icon: "hand.draw.fill", tint: HGTheme.settingOrange, title: "双指上滑") {
+                    Picker("双指上滑", selection: $twoUp) {
+                        ForEach(HGTwoFingerChoice.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .labelsHidden()
+                    .accessibilityIdentifier("hg.settings.twoUp")
+                }
+                HGSettingRow(icon: "hand.draw", tint: HGTheme.settingOrange, title: "双指下滑") {
+                    Picker("双指下滑", selection: $twoDown) {
+                        ForEach(HGTwoFingerChoice.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .labelsHidden()
+                    .accessibilityIdentifier("hg.settings.twoDown")
+                }
+            } header: { Text("播放菜单") } footer: {
+                Text("菜单是一根竖胶囊，按住上下滑有放大镜，松手就点；点「…」弹出更多。灵动岛开关在上面「灵动岛进度圈」。")
             }
             .listRowBackground(HGTheme.groupedRow)
 

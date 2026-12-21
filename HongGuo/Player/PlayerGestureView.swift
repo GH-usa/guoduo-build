@@ -40,6 +40,9 @@ struct PlayerGestureView: UIViewRepresentable {
     var onTwoFingerSwipeLeft: (() -> Void)? = nil
     /// 双指右滑：开 / 关沉浸式
     var onTwoFingerSwipeRight: (() -> Void)? = nil
+    /// 双指上滑 / 下滑（DouDuo 同款：默认下滑沉浸、上滑更多菜单）
+    var onTwoFingerSwipeUp: (() -> Void)? = nil
+    var onTwoFingerSwipeDown: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -101,6 +104,20 @@ struct PlayerGestureView: UIViewRepresentable {
 
     func updateUIView(_ uiView: UIView, context: Context) {
         context.coordinator.parent = self   // 刷新闭包，回调读到最新 @State
+        // 双指竖滑要留给「沉浸 / 更多」：外层分页只认单指，两根手指不再翻集
+        if onTwoFingerSwipeUp != nil || onTwoFingerSwipeDown != nil {
+            DispatchQueue.main.async {
+                // 推荐流外层分页不一定在我们的父链上（SwiftUI 宿主分层）：整窗找竖向分页的滚动视图
+                func walk(_ x: UIView, _ d: Int) {
+                    guard d < 60 else { return }
+                    if let sv = x as? UIScrollView, sv.isPagingEnabled || sv.contentSize.height > sv.bounds.height * 1.5 {
+                        sv.panGestureRecognizer.maximumNumberOfTouches = 1
+                    }
+                    for s in x.subviews { walk(s, d + 1) }
+                }
+                if let w = uiView.window { walk(w, 0) }
+            }
+        }
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
@@ -213,25 +230,59 @@ struct PlayerGestureView: UIViewRepresentable {
             case .began:
                 twoFingerFired = false
                 twoFingerSpan = span(g, in: v)
+                // DouDuo DYTwoFingerSwipeHost：两根手指一落下就不可能是翻页——
+                // 先把外层分页 / 单指拖动停掉（捏合留着），视频不被带着走
+                if let p = pan, p.state != .possible || true { p.isEnabled = false; p.isEnabled = true }
+                // DouDuo cancelCompetitors 同款：从两根手指下面的视图一路往上，所有拖动 / 分页都停
+                if let w = v.window {
+                    var seen = Set<ObjectIdentifier>()
+                    for i in 0..<g.numberOfTouches {
+                        var a = w.hitTest(g.location(ofTouch: i, in: w), with: nil)
+                        while let x = a {
+                            for r in x.gestureRecognizers ?? [] where r is UIPanGestureRecognizer && r !== g {
+                                guard seen.insert(ObjectIdentifier(r)).inserted else { continue }
+                                if r.state == .began || r.state == .changed || r.state == .possible { r.isEnabled = false; r.isEnabled = true }
+                            }
+                            a = x.superview
+                        }
+                    }
+                }
             case .changed, .ended:
+                defer { if g.state == .ended { releaseTwoFingerScroll() } }
                 guard !twoFingerFired else { return }
                 let t = g.translation(in: v), vel = g.velocity(in: v)
-                let far = abs(t.x) >= min(max(50, v.bounds.width * 0.14), 80)
-                let flick = abs(t.x) > 28 && abs(vel.x) > 600
                 let now = span(g, in: v)
                 let scale = twoFingerSpan > 0 && now > 0 ? now / twoFingerSpan : 1
-                let left = t.x < 0
-                guard (left ? parent.onTwoFingerSwipeLeft : parent.onTwoFingerSwipeRight) != nil else { return }
-                // 两指间距基本没变（不是捏合），横向为主
-                if (far || flick), abs(t.x) > abs(t.y) * 1.3, (0.75...1.3).contains(scale) {
-                    twoFingerFired = true
-                    // 收掉捏合的临时缩放（触发它的 cancelled）
-                    if let p = pinch, p.state == .began || p.state == .changed { p.isEnabled = false; p.isEnabled = true }
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    if left { parent.onTwoFingerSwipeLeft?() } else { parent.onTwoFingerSwipeRight?() }
+                guard (0.75...1.3).contains(scale) else { return }
+                if abs(t.x) > abs(t.y) * 1.3 {
+                    let far = abs(t.x) >= min(max(50, v.bounds.width * 0.14), 80)
+                    let flick = abs(t.x) > 28 && abs(vel.x) > 600
+                    let left = t.x < 0
+                    guard far || flick, let act = left ? parent.onTwoFingerSwipeLeft : parent.onTwoFingerSwipeRight else { return }
+                    fireTwoFinger(act)
+                } else if abs(t.y) > abs(t.x) * 1.3 {
+                    // DouDuo DYTwoFingerSwipe：60pt 算数，28pt 且够快也算
+                    let far = abs(t.y) >= 60
+                    let flick = abs(t.y) >= 28 && abs(vel.y) >= 500
+                    let up = t.y < 0
+                    guard far || flick, let act = up ? parent.onTwoFingerSwipeUp : parent.onTwoFingerSwipeDown else { return }
+                    fireTwoFinger(act)
                 }
+            case .cancelled, .failed:
+                releaseTwoFingerScroll()
             default: break
             }
+        }
+
+        private weak var twoFingerScroll: UIScrollView?
+        private func releaseTwoFingerScroll() { twoFingerScroll?.isScrollEnabled = true; twoFingerScroll = nil }
+
+        private func fireTwoFinger(_ act: () -> Void) {
+            twoFingerFired = true
+            // 收掉捏合的临时缩放（触发它的 cancelled）
+            if let p = pinch, p.state == .began || p.state == .changed { p.isEnabled = false; p.isEnabled = true }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            act()
         }
 
         private func restoreAfterPinch() {
@@ -298,8 +349,10 @@ struct PlayerGestureView: UIViewRepresentable {
             if g === twoFinger {
                 guard let v = view else { return false }
                 let vel = (g as! UIPanGestureRecognizer).velocity(in: v)
-                guard abs(vel.x) > abs(vel.y) else { return false }
-                return vel.x < 0 ? parent.onTwoFingerSwipeLeft != nil : parent.onTwoFingerSwipeRight != nil
+                if abs(vel.x) > abs(vel.y) {
+                    return vel.x < 0 ? parent.onTwoFingerSwipeLeft != nil : parent.onTwoFingerSwipeRight != nil
+                }
+                return vel.y < 0 ? parent.onTwoFingerSwipeUp != nil : parent.onTwoFingerSwipeDown != nil
             }
             if let pinch, pinch.state == .began || pinch.state == .changed { return false }
             if g === long {

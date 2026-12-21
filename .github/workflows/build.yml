@@ -22,13 +22,13 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/HongGuo.app Payload/
-          zip -qr GuoDuo-1.3.2-ios17.ipa Payload
-          ls -lh GuoDuo-1.3.2-ios17.ipa
+          zip -qr GuoDuo-2.0-ios17.ipa Payload
+          ls -lh GuoDuo-2.0-ios17.ipa
       - name: Show tail
         if: failure()
         run: tail -150 build.log || true
       - uses: actions/upload-artifact@v4
         with:
           name: guoduo-ipa
-          path: GuoDuo-1.3.2-ios17.ipa
+          path: GuoDuo-2.0-ios17.ipa
           if-no-files-found: error

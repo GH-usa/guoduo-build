@@ -53,16 +53,6 @@ extension View {
 
     /// 视频上的玻璃控件始终按暗色渲染
     func ddMediaGlassCircle(_ tint: Color? = nil) -> some View { ddGlassCircle(tint).environment(\.colorScheme, .dark) }
-
-    /// 返回 / 更多：比动作栏更透的圆底（不完全透明，亮暗画面上都能看清）
-    func ddMediaSoftCircle() -> some View {
-        background {
-            ZStack {
-                Circle().fill(Color.black.opacity(0.20))
-                Circle().strokeBorder(.white.opacity(0.18), lineWidth: 0.7)
-            }
-        }
-    }
     func ddMediaGlassCapsule() -> some View { ddGlassCapsule().environment(\.colorScheme, .dark) }
 
     /// DouDuo themeShadow(.mediaLabel)
@@ -156,57 +146,6 @@ struct DDActionRail: View {
                 }
             }
             .frame(width: railWidth, height: item.text.isEmpty && !item.reservesText ? 36 : 50, alignment: .top)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(item.id)
-    }
-}
-
-/// 平铺版动作栏：图标更小、没有胶囊底，横向排在视频上（播放页放在标题上方）。
-/// 结构跟 DDActionRail 的条目一致，只是图标和数字横向并排，背景交给视频本身。
-struct DDActionRailRow: View {
-    typealias Item = DDActionRail.Item
-
-    let items: [Item]
-    var glyphSize: CGFloat = 16
-    var textSize: CGFloat = 10.5
-    var spacing: CGFloat = 15
-
-    var body: some View {
-        HStack(spacing: spacing) {
-            ForEach(items) { item in
-                railButton(item)
-            }
-        }
-        .ddMediaLabelShadow()
-    }
-
-    private func railButton(_ item: Item) -> some View {
-        Button(action: item.action) {
-            HStack(spacing: 3) {
-                Group {
-                    if item.icon == "fit" {
-                        DYFitCornerGlyph(inward: item.fitInward)
-                            .stroke(item.tint, style: StrokeStyle(lineWidth: max(1.2, DDMedia.actionGlyphStroke * 0.55), lineCap: .round, lineJoin: .round))
-                            .frame(width: glyphSize, height: glyphSize)
-                    } else {
-                        Image(systemName: item.icon)
-                            .font(.system(size: glyphSize * item.glyphScale, weight: .regular, design: .rounded))
-                            .foregroundStyle(item.tint)
-                    }
-                }
-                .frame(width: glyphSize + 2, height: glyphSize + 2)
-                if !item.text.isEmpty || item.reservesText {
-                    Text(item.text.isEmpty ? " " : item.text)
-                        .font(.system(size: textSize, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(DDMedia.onMediaSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-            }
-            .frame(height: glyphSize + 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

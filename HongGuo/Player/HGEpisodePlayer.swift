@@ -9,6 +9,20 @@ struct HGPlayerRequest: Identifiable {
     let episodes: [HGEpisode]
     let index: Int
     let startAt: Double
+    /// 专辑架盒面正在放的那台播放器：播放页直接接过来用（同一台播放器，不重新装片源），退出时还给专辑架
+    var handoff: HGPlayerHandoff? = nil
+    /// 从专辑架点进来的：关掉时把播放器还给盒面接着放（盒面没在放、点进来是新起的也一样）
+    var fromShelf = false
+}
+
+/// 专辑架盒面 ↔ 播放页共用的一台播放器
+struct HGPlayerHandoff {
+    let vid: String
+    let player: AVPlayer
+    let item: AVPlayerItem
+    let output: AVPlayerItemVideoOutput
+    let asset: AVURLAsset
+    let loader: HGStreamLoader?
 }
 
 /// 一部剧的播放会话：当前集、预载、断点、倍速、弹幕、锁屏信息。
@@ -27,6 +41,7 @@ struct HGPlayerRequest: Identifiable {
     /// 否则系统会把刚暂停的会话当成还在放，灵动岛闪一下播放图标
     static func releaseForBackground() {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
         HGAudioKeepAlive.release()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         done = false
@@ -224,7 +239,11 @@ final class HGPlaybackSession {
     var displayReady: Bool { readyPlayers.contains(ObjectIdentifier(player)) }
     func setDisplayReady(_ r: Bool, for p: AVPlayer) {
         let id = ObjectIdentifier(p)
-        if r { if !readyPlayers.contains(id) { readyPlayers.insert(id) } }
+        if r {
+            if !readyPlayers.contains(id) { readyPlayers.insert(id) }
+            // 播放页这块出画面了：盒面那块可以撤了
+            if p === player { HGShelfPreview.shared.dropLinger(p) }
+        }
         else if readyPlayers.contains(id) { readyPlayers.remove(id) }
     }
     /// 后面几集的首帧（vid → 图）：滑动途中相邻页直接显示真画面，转正后第一帧解出来之前也先盖着它
@@ -251,6 +270,14 @@ final class HGPlaybackSession {
         requestID = feedMode ? nil : r.id
         self.feedMode = feedMode
         series = r.series; episodes = r.episodes; index = r.index; startAt = r.startAt
+        // 从专辑架点进来：盒面那台播放器当作「预备好的当前集」，start 时直接转正接着放
+        if !feedMode, let h = r.handoff, r.episodes.indices.contains(r.index), r.episodes[r.index].vid == h.vid {
+            standby = Slot(vid: h.vid, player: h.player, item: h.item, output: h.output, asset: h.asset, loader: h.loader)
+            h.player.automaticallyWaitsToMinimizeStalling = false
+            h.player.isMuted = false
+            returnsToShelf = true
+        }
+        if !feedMode && r.fromShelf { returnsToShelf = true }
         player.automaticallyWaitsToMinimizeStalling = false
         player.allowsExternalPlayback = true
         externalObs = player.observe(\.isExternalPlaybackActive, options: [.new]) { p, _ in
@@ -296,16 +323,26 @@ final class HGPlaybackSession {
             resignObserver = nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self, !HGBackgroundPlayback.enabled, !self.pip.active, !self.pip.starting,
-                          !self.suspended, self.player.timeControlStatus != .paused else { return }
-                    self.player.pause()
-                    self.pausedOnResign = true
+                          !self.suspended else { return }
+                    if self.player.timeControlStatus != .paused {
+                        self.player.pause()
+                        self.pausedOnResign = true
+                    }
+                    // 退出就关：上滑那一刻就交还音频会话、撤掉「正在播放」，
+                    // 系统不会再把它当后台音频，灵动岛不闪播放标志
+                    self.player.rate = 0
+                    MPNowPlayingInfoCenter.default().playbackState = .stopped
+                    HGAudioSession.releaseForBackground()
                 }
             }
         }
         if activeObserver == nil {
             activeObserver = nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, self.pausedOnResign else { return }
+                    guard let self else { return }
+                    // 拉了控制中心 / 通知又回来：重新拿音频会话
+                    if !self.suspended { HGAudioSession.activate() }
+                    guard self.pausedOnResign else { return }
                     self.pausedOnResign = false
                     // 只是拉了控制中心 / 来了通知横幅又回来：接着放
                     if !self.suspended, self.isPlaying { self.player.playImmediately(atRate: self.effectiveRate) }
@@ -326,6 +363,8 @@ final class HGPlaybackSession {
     var effectiveRate: Float { boosting || lockedBoost ? 2 : library.rate }
 
     private var started = false
+    /// 播放器是从专辑架接过来的：关掉播放页时把当前这台还给专辑架接着放
+    private var returnsToShelf = false
     private(set) var stopped = false
     private var pendingStop: Task<Void, Never>?
     private var playingBeforeHide = false
@@ -333,7 +372,19 @@ final class HGPlaybackSession {
     /// 播放页消失：可能只是横竖屏切换时重建（马上又出现），先停声音，0.6 秒内没回来才真正停掉
     func hide() {
         playingBeforeHide = isPlaying
-        player.pause()
+        // 要交还专辑架的：不暂停（停一下再接着放会顿、会回退一截），盒面先别自己起播，等 0.6 秒后接手这台
+        if returnsToShelf && !pip.active && !pip.starting {
+            HGShelfPreview.shared.awaitingReturn = true
+            // 记下关的这一刻放到哪：画面层一拆一挂，播放器会退回上一个关键帧重解（实测退 0.3~1 秒），盒面接回后按这个时间纠正
+            HGShelfPreview.shared.expect(player.currentTime().seconds)
+            // 真关了（不是转屏重建）：不等 0.6 秒，立刻交还盒面，中间不留空档
+            if HGRootRouter.shared.player == nil {
+                stop()
+                return
+            }
+        } else {
+            player.pause()
+        }
         pendingStop?.cancel()
         pendingStop = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
@@ -347,6 +398,7 @@ final class HGPlaybackSession {
         // 刚 hide 又回来（横竖屏切换重建播放页）：接着放，不重新装片源、不回到起点
         if let p = pendingStop {
             p.cancel(); pendingStop = nil
+            HGShelfPreview.shared.awaitingReturn = false
             HGTrace.log("player 重新出现 ep\(index + 1) pos=\(Int(position))，接着放")
             if playingBeforeHide { player.playImmediately(atRate: effectiveRate); isPlaying = true }
             return
@@ -519,12 +571,23 @@ final class HGPlaybackSession {
         save(force: true)
         loadTask?.cancel(); danmakuTask?.cancel(); aheadTask?.cancel()
         primeObs?.invalidate(); primeObs = nil
-        player.pause()
+        let handsBack = returnsToShelf && !pip.active && !pip.starting && player.currentItem != nil
+        if !handsBack { player.pause(); HGShelfPreview.shared.awaitingReturn = false }
         for s in [standby, prevSlot].compactMap({ $0 }) { s.player.pause(); s.player.replaceCurrentItem(with: nil) }
         standby = nil; prevSlot = nil
         if feedMode { player.replaceCurrentItem(with: nil) }
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
+        if returnsToShelf, !pip.active, !pip.starting, let item = player.currentItem,
+           let out = videoOutput, let asset = item.asset as? AVURLAsset {
+            returnsToShelf = false
+            HGShelfPreview.shared.adopt(seriesID: series.id,
+                                        HGPlayerHandoff(vid: episode.vid, player: player, item: item, output: out,
+                                                        asset: asset, loader: streamLoader))
+        } else if handsBack {
+            // 本该交还却没交成：别让它在后台继续出声
+            player.pause(); HGShelfPreview.shared.awaitingReturn = false
+        }
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
         stallObserver = nil; stallTask?.cancel(); stallTask = nil
@@ -573,7 +636,11 @@ final class HGPlaybackSession {
             startAtForDanmaku = offset
             loadDanmaku(vid)
             swapIn(s, from: from)
+            // 从专辑架接过来的：盒面画面拆掉、播放页画面挂上时播放器会退回关键帧，按接手这一刻的位置纠正
+            let handT = player.currentTime().seconds
+            let fromShelf = returnsToShelf && from == i && handT.isFinite && abs(handT - offset) < 1.5
             activate(item: s.item, output: s.output, asset: s.asset, offset: offset)
+            if fromShelf { HGRewindGuard.arm(player, from: handT, tag: "进播放页") }
             prefetchAhead(from: i)
             return
         }
@@ -845,7 +912,11 @@ final class HGPlaybackSession {
                 }
             }
         }
-        if offset > 1 { player.seek(to: CMTime(seconds: offset, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
+        // 接过来的播放器已经在这个位置附近了：不再 seek（seek 会卡一下）
+        let now = player.currentTime().seconds
+        if offset > 1, !(now.isFinite && abs(now - offset) < 1.5) {
+            player.seek(to: CMTime(seconds: offset, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        }
         status = nil
         if suspended {
             isPlaying = false

@@ -14,8 +14,8 @@ final class HGAppDelegate: NSObject, UIApplicationDelegate {
         // 普通 iPhone：播放页在屏上时跟重力感应横竖转，其他页面竖屏；iPad 不限制。
         if UIDevice.current.userInterfaceIdiom == .pad { return .all }
         // Duo 展开 / 半折时是大屏，横竖都跟系统转（DouDuo 一样）；普通 iPhone 竖屏为主
-        if DYDuoMetrics.isDuoHardware || HGOrientation.allowLandscape || HGOrientation.followsSensor { return [.portrait, .landscapeLeft, .landscapeRight] }
-        return .portrait
+        // 直板机也横竖都跟系统转（首页专辑架横着看更舒服）
+        return [.portrait, .landscapeLeft, .landscapeRight]
     }
 }
 
@@ -27,12 +27,17 @@ struct HongGuoApp: App {
         #if DEBUG
         if let a = ProcessInfo.processInfo.environment["HG_APPEARANCE"] { UserDefaults.standard.set(a, forKey: HGAppearance.key) }
         #endif
+        // 2.0：所有人首页统一切到专辑（只切一次，之后用户自己改的照旧）
+        if !UserDefaults.standard.bool(forKey: "hg.home.style.migrated.v2") {
+            UserDefaults.standard.set(HGHomeStyle.shelf.rawValue, forKey: HGHomeStyle.key)
+            UserDefaults.standard.set(true, forKey: "hg.home.style.migrated.v2")
+        }
         _ = HGCore.shared // 提前加载 JS 核心，首屏请求不再等启动
         HGCore.startHotUpdate() // 取源核心热更新：dl.oneduo.app 有验签通过的新 hgcore.js 就换上，不用发新版
         // DouDuo 同款：启动后台清掉系统留下的半截下载（滑走时被取消的 CFNetworkDownload_*.tmp）
         DYStorageFiles.cleanLeftoversAtLaunch()
-        // 离线下载功能已下线：清掉老版本留下的离线视频和下载记录
-        DYStorageFiles.removeRetiredOfflineDownloads()
+        // 离线下载：上次没下完的接着下
+        _ = HGOffline.shared
         // 封面 / 头像的图片缓存上限：内存 32MB、磁盘 200MB（系统默认磁盘只有 ~20MB，翻多了会反复重下）
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 200 << 20)
         // 封面 / 头像自己的磁盘缓存（HGImageCache）：超上限按最久没用的先删
@@ -103,7 +108,12 @@ struct HGSideTabRail: View {
     var player: HGPlayerRequest?
     /// 推荐页横屏返回键 → 切到发现
     var tabRequest: HGRootTab?
+    /// 下胶囊「更多」在普通页：打开设置
+    var settings = false
     func go(_ t: HGRootTab) { tabRequest = t }
+    /// 当前底部页签（专辑架接回播放器前看一眼：已经切到别的页就不接）
+    var currentTab: HGRootTab = .discover
+    var onShelfTab: Bool { currentTab == .discover && (tabRequest == nil || tabRequest == .discover) }
 
     /// 扫一扫（「我的」右上 / 长按 App 图标）：全屏扫码，扫完按内容分流
     var scanning = false
@@ -164,6 +174,17 @@ extension EnvironmentValues {
     @Entry var hgFeedFront = false
 }
 
+extension HGRootTab {
+    /// 下胶囊上的顺序：首页 / 推荐 / 搜索 / 我的（后面再接「更多」）
+    static let navOrder: [HGRootTab] = [.discover, .feed, .search, .mine]
+    @MainActor var navTitle: String {
+        self == .discover && UserDefaults.standard.string(forKey: HGHomeStyle.key) != HGHomeStyle.classic.rawValue ? "首页" : rawValue
+    }
+    @MainActor var navIcon: String {
+        self == .discover && UserDefaults.standard.string(forKey: HGHomeStyle.key) != HGHomeStyle.classic.rawValue ? "house" : icon
+    }
+}
+
 enum HGRootTab: String, CaseIterable, Hashable {
     // 搜索并进发现页顶部的搜索框
     // 顺序同奈飞：首页 / 推荐（片段）/ 我的
@@ -187,7 +208,12 @@ struct HGRootView: View {
     @State private var feed = HGFeedModel.shared
     @State private var storageDemo = false
     /// 首页主题：奈飞（默认）/ 红果（旧发现页）（「我的 → 设置」切）
-    @AppStorage(HGHomeStyle.key) private var homeStyle = HGHomeStyle.netflix.rawValue
+    @AppStorage(HGHomeStyle.key) private var homeStyleRaw = HGHomeStyle.shelf.rawValue
+    @AppStorage(HGOffline.modeKey) private var offlineMode = false
+    /// 离线播放模式：首页固定用专辑架（只放下载好的剧）
+    private var homeStyle: String { offlineMode ? HGHomeStyle.shelf.rawValue : homeStyleRaw }
+    @AppStorage(HGNavMetrics.leftKey) private var capsuleLeft = false
+    @State private var settingsSignedIn = false
     var body: some View {
         GeometryReader { geo in
             // 横屏大屏：系统标签栏换成右侧液态玻璃竖栏（图标 + 文字，宽度对齐右上信号栏），内容让出位置不被遮
@@ -198,25 +224,32 @@ struct HGRootView: View {
             TabView(selection: $tab) {
                 ForEach(HGRootTab.allCases, id: \.self) { t in
                     stack { page(t) }
-                        .tint(HGTheme.accent)
-                        // 推荐页横屏不显示主菜单胶囊（视频右侧是点赞那排 + 返回键）
-                        .environment(\.hgSideRail, sideRail && t != .feed)
-                        .environment(\.hgFeedFront, tab == .feed)
-                        .toolbarBackground(t == .feed ? .hidden : .automatic, for: .tabBar)
-                        .toolbarColorScheme(t == .feed ? .dark : nil, for: .tabBar)
-                        // 推荐页横竖屏都不显示主菜单；靠视频上的返回键回发现
-                        .toolbar(sideRail || t == .feed ? .hidden : .automatic, for: .tabBar)
-                        // 胶囊让出位置：用安全区（各页按可见宽度排版，列数自适应）
-                        .safeAreaPadding(.trailing, sideRail && t != .feed ? reserve : 0)
-                        .tag(t)
-                        .tabItem { Label(tabTitle(t), systemImage: tabIcon(t)) }
+                            .tint(HGTheme.accent)
+                            // 推荐页横屏不显示主菜单胶囊（视频右侧是点赞那排 + 返回键）
+                            .environment(\.hgSideRail, sideRail && t != .feed)
+                            .environment(\.hgFeedFront, tab == .feed)
+                            .toolbarBackground(t == .feed ? .hidden : .automatic, for: .tabBar)
+                            .toolbarColorScheme(t == .feed || (t == .discover && homeStyle == HGHomeStyle.shelf.rawValue) ? .dark : nil, for: .tabBar)
+                            // 推荐页横竖屏都不显示主菜单；靠视频上的返回键回发现
+                            // 系统标签栏全隐藏：换成右下 DouDuo 下胶囊（各页共用）
+                            .toolbar(.hidden, for: .tabBar)
+                            // 胶囊让出位置：用安全区（各页按可见宽度排版，列数自适应）
+                            .safeAreaPadding(.trailing, sideRail && t != .feed ? reserve : 0)
+                            .tabItem { Label(tabTitle(t), systemImage: tabIcon(t)) }
+                            .tag(t)
                 }
             }
             // 标签栏选中项用主文字色（夜晚白 / 白天黑，奈飞同款）；各页内容在上面单独恢复主题红
             .tint(HGTheme.textPrimary)
+            // 专辑首页：台面铺到整个窗口（Duo 右侧竖向标签栏底下也是同一块黑玻璃，不露白底）
+            .background {
+                if tab == .discover && homeStyle == HGHomeStyle.shelf.rawValue {
+                    HGShelfBackdrop(tint: HGShelfTint.shared.color)
+                }
+            }
             .background(HGTabBarProbe().allowsHitTesting(false))
             // 推荐页（含竖屏半折叠）整个 TabView 层也压住系统标签栏，不只靠单个 Tab 内容上的修饰
-            .toolbar(tab == .feed ? .hidden : .automatic, for: .tabBar)
+            .toolbar(.hidden, for: .tabBar)
             // 系统会把上次选中的标签恢复回来（DouDuo 也踩过）：冷启动固定回发现页
             .task {
                 #if DEBUG
@@ -256,7 +289,7 @@ struct HGRootView: View {
             // 统一通知：新通知打开 App 弹一次（屏幕上有更新提示 / 播放器时先不弹）
             .modifier(ODNoticeHost(accent: HGTheme.accent))
             .fullScreenCover(item: $router.player) { HGPlayerScreen(request: $0) }
-            .onChange(of: tab) { _, t in HGTrace.log("ui 切到 \(t.rawValue)") }
+            .onChange(of: tab) { _, t in router.currentTab = t; HGTrace.log("ui 切到 \(t.rawValue)") }
             .onChange(of: router.tabRequest) { _, t in
                 if let t { tab = t; router.tabRequest = nil }
             }
@@ -283,6 +316,32 @@ struct HGRootView: View {
                 NavigationStack { HGDetailView(series: s) }.presentationDetents([.large])
             }
             .alert(router.scanNote ?? "", isPresented: Binding(get: { router.scanNote != nil }, set: { if !$0 { router.scanNote = nil } })) { Button("好") {} }
+            // 下胶囊：推荐页由播放层自己画同一根（「更多」= 播放菜单），其它页这里画（「更多」= 设置）
+            .overlay {
+                if tab != .feed {
+                    HGNavCapsule(entries: HGRootTab.navOrder.map { t in
+                                     HGNavEntry(id: "tab.\(t)", title: tabTitle(t), icon: tabIcon(t), selected: t == tab) { tab = t }
+                                 },
+                                 moreItems: [], moreOpen: .constant(false), onLeft: capsuleLeft,
+                                 onMore: { router.settings = true })
+                        // 跟播放页同一个固定位置（DouDuo：贴物理边 6pt、离底 34pt，有竖状态列就对齐它的中线）
+                        .modifier(HGNavPlaced(onLeft: capsuleLeft))
+                        .transition(.opacity)
+                }
+            }
+            .sheet(isPresented: $router.settings) {
+                NavigationStack {
+                    HGMineSettings(signedIn: settingsSignedIn, onLogout: {
+                        Task {
+                            HGLibrary.shared.switchAccount(nil)
+                            router.settings = false
+                            try? await HGAPI.logout()
+                        }
+                    })
+                }
+                .presentationDetents([.large])
+                .task { settingsSignedIn = (try? await HGAPI.accountStatus())?.signedIn == true }
+            }
             .overlay {
                 if sideRail && tab != .feed {
                     // 以屏幕物理右缘为基准（忽略安全区），中线对齐右上信号圈 / 链接键
@@ -347,7 +406,10 @@ struct HGRootView: View {
     @ViewBuilder private func page(_ t: HGRootTab) -> some View {
         switch t {
         case .feed: HGFeedView()
-        case .discover: if homeStyle == HGHomeStyle.classic.rawValue { HGDiscoverView() } else { HGHomeView() }
+        case .discover:
+            if homeStyle == HGHomeStyle.classic.rawValue { HGDiscoverView() }
+            else if homeStyle == HGHomeStyle.shelf.rawValue { HGShelfHome() }
+            else { HGHomeView() }
         case .search: HGSearchView(isTab: true)
         case .mine: HGMineView()
         }

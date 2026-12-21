@@ -330,9 +330,6 @@ enum HGFeedPosture {
 struct HGFeedView: View {
     @State private var model = HGFeedModel.shared
     @State private var current: String?
-    /// 分页绑定（scrollPosition 专用）；current 才是“已确认落页”，也就是会话页
-    @State private var scrollID: String?
-    @State private var programmaticScroll = false
     /// 当前一屏的播放会话（只有一个 AVPlayer 在跑）；下一部的第 1 集提前下好
     @State private var session: HGPlaybackSession?
     @State private var sessionID: String?
@@ -385,20 +382,15 @@ struct HGFeedView: View {
                         }
                         .scrollTargetLayout()
                         .hgDisableScrollToTop()   // 点屏幕顶部不再跳回第一部
-                        .background {
-                            HGPageOffsetProbe(pageHeight: geo.height, pageCount: model.items.count) { idx in
-                                handlePagerIndex(idx)
-                            }
-                        }
                     }
                     .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: $scrollID, anchor: .center)
+                    .scrollPosition(id: $current)
 
                     .scrollIndicators(.hidden)
                     .refreshable {
                         session?.stop(); session = nil; sessionID = nil
                         warm?.stop(); warm = nil; warmID = nil
-                        model.reshuffle(); setPage(model.items.first?.id)
+                        model.reshuffle(); current = model.items.first?.id
                     }
                     .accessibilityIdentifier("hg.feed")
                 }
@@ -421,7 +413,6 @@ struct HGFeedView: View {
                             session?.stop(); session = nil; sessionID = nil
                             warm?.stop(); warm = nil; warmID = nil
                             current = nil
-                            scrollID = nil
                             model.setChannel(id)
                         } label: {
                             Text(name).font(on ? .headline : .subheadline)
@@ -448,7 +439,7 @@ struct HGFeedView: View {
           .ignoresSafeArea()
           .onChange(of: posture, initial: true) { _, want in
               model.setWant(landscape: want, keep: current)
-              if current == nil || !model.items.contains(where: { $0.id == current }) { setPage(model.items.first?.id) }
+              if current == nil || !model.items.contains(where: { $0.id == current }) { current = model.items.first?.id }
           }
         }
         .ignoresSafeArea()
@@ -458,7 +449,7 @@ struct HGFeedView: View {
         .onChange(of: current) { _, id in focus(id) }
         .onChange(of: qualityRaw) { _, _ in warm?.stop(); warm = nil; warmID = nil }
         // 列表从空到有（切到还没备好的那种画幅、等它下完）：落到第一部
-        .onChange(of: model.items.first?.id) { _, first in if current == nil { setPage(first) } }
+        .onChange(of: model.items.first?.id) { _, first in if current == nil { current = first } }
         // 开播 3 秒算看过：下次启动不再推荐同一集
         // （读进度放在小视图里：推荐页 body 不跟着每 0.25 秒重算）
         .background {
@@ -514,11 +505,15 @@ struct HGFeedView: View {
                 next: { step(+1, from: item.id) },
                 previous: { step(-1, from: item.id) }))
                 .id(item.id)
+        } else if item.id == warmID, let warm {
+            // 下一部：真画面停在第一帧，滑的过程中就能看到
+            ZStack {
+                Color.black
+                HGVideoLayer(player: warm.player, fillWidth: fillWidth, pip: warm.pip)
+            }
+            .clipped()
+            .allowsHitTesting(false)
         } else {
-            // 相邻页（含预热页）只放封面。视频层必须归转正后的播放页独有：
-            // 预热页也挂 HGVideoLayer 的话，转正时 SwiftUI 会把同一个 view 移走再拆掉，
-            // 表现就是「有声音、有弹幕，画面永远停在模糊环境底」。
-
             // 相邻页：封面占位（片子已经在本地，滑到就开播）
             ZStack {
                 HGCover(url: item.series.coverURL).blur(radius: 18).opacity(0.4)
@@ -575,36 +570,15 @@ struct HGFeedView: View {
         return s
     }
 
-    /// 代码翻页：current 先落，scrollID 再带动画滚过去；期间中间页不算落页
-    private func setPage(_ id: String?) {
-        current = id
-        programmaticScroll = id != nil
-        withAnimation(.easeInOut(duration: 0.32)) { scrollID = id }
-        if id != nil {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(800))
-                programmaticScroll = false
-            }
-        }
-    }
-
-    /// 探针按滚动偏移算出的落页：直接作为会话页，不再看 SwiftUI 的 scrollPosition 回调
-    private func handlePagerIndex(_ idx: Int) {
-        guard !programmaticScroll else { return }
-        guard idx >= 0, idx < model.items.count else { return }
-        let id = model.items[idx].id
-        if current != id { current = id }
-    }
-
     private func advance(from id: String) {
         guard active, full == nil, detailSeries == nil, current == id, let idx = model.items.firstIndex(where: { $0.id == id }),
               let next = model.items[safe: idx + 1] else { return }
-        setPage(next.id)
+        withAnimation(.easeInOut(duration: 0.35)) { current = next.id }
     }
 
     private func step(_ d: Int, from id: String) {
         guard let idx = model.items.firstIndex(where: { $0.id == id }), let t = model.items[safe: idx + d] else { return }
-        setPage(t.id)
+        withAnimation(.easeInOut(duration: 0.35)) { current = t.id }
     }
 
     private func openDetail() {

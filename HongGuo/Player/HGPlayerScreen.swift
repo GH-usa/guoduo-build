@@ -63,6 +63,8 @@ struct HGPlayerScreen: View {
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
     @AppStorage("hg.fillWidth") private var fillWidth = true
     @AppStorage(DYVideoAmbient.key) private var ambientLevel = DYVideoAmbient.defaultLevel
+    /// 环境光：本剧封面做的静止模糊图
+    @State private var coverArt: UIImage?
     /// 极简模式（DouDuo 同款）：不显示菜单栏和标题，只留右下一颗带进度外圈的返回圆键；
     /// 单击圆键弹菜单、按住看标题，点屏幕暂停时显示详情
     @AppStorage("hg.minimal") private var minimal = false
@@ -90,6 +92,13 @@ struct HGPlayerScreen: View {
     @State private var showComments = false
     @State private var showEpisodes = false
     @State private var showMore = false
+    /// 下胶囊「更多」对话框（DouDuo 概念模式）
+    @State private var navMoreOpen = false
+    /// Duo 外屏竖屏没铺满时画面往左挪的量（按集）
+    @State private var leftShift: [String: CGFloat] = [:]
+    @AppStorage(HGNavMetrics.leftKey) private var capsuleLeft = false
+    @AppStorage(HGTwoFingerChoice.upKey) private var twoUp = HGTwoFingerChoice.upDefault.rawValue
+    @AppStorage(HGTwoFingerChoice.downKey) private var twoDown = HGTwoFingerChoice.downDefault.rawValue
     @State private var moreSub: MoreSub?
     @State private var moreDetent: PresentationDetent = .height(360)
     /// 投到电视：绑过多台时弹选择；一台没绑过走系统投屏列表
@@ -361,12 +370,7 @@ struct HGPlayerScreen: View {
             if phase == .background, !HGBackgroundPlayback.enabled, !session.pip.active, !session.pip.starting { session.pauseForBackground() }
         }
         .onChange(of: session.lockedBoost) { _, _ in restartLockBadgeTimer() }
-        .onChange(of: session.index, initial: true) { _, _ in
-            prefetchLaterSeasons()
-            if userScale != 1 { userScale = 1 }
-            if pinchScale != 1 { pinchScale = 1 }
-            if edgeOffset != 0 { edgeOffset = 0 }
-        }
+        .onChange(of: session.index, initial: true) { _, _ in prefetchLaterSeasons() }
         .onChange(of: clean) { _, v in restartLockBadgeTimer(); immersive.lastClean = v }
         // 沉浸式：播放满 5 秒藏菜单；暂停立刻出菜单
         .onChange(of: wantsAutoClean, initial: true) { _, want in scheduleClean(want) }
@@ -378,13 +382,8 @@ struct HGPlayerScreen: View {
             // 推荐页滑到下一部：上一部在沉浸式就直接接着沉浸
             if feed != nil, immersiveOn, immersive.lastClean { clean = true }
         }
-        .overlay {
-            if twoFingerHint {
-                HGTwoFingerHint(text: "双指左滑：剧集详情", lines: ["双指右滑：返回", "双击点赞　长按 2 倍速", "左右滑快进快退"])
-                    .transition(.opacity)
-            }
-        }
-        .task { await showTwoFingerHintOnce() }
+        // 新手势说明卡（DouDuo 同款）：第一次进播放页弹一次
+        .hgGestureGuide(eligible: !consoleShown)
         // 看视频的页面不跟白天模式：始终深色
         .environment(\.colorScheme, .dark)
         // 详情页回来（边缘右滑 / 返回键 / 详情里点了集数）：跟推荐页一样接着放
@@ -522,24 +521,24 @@ struct HGPlayerScreen: View {
                 }
                 .scrollTargetLayout()
                 .hgDisableScrollToTop()   // 点屏幕顶部不再跳回第 1 集
-                .hgObserveScroll(onMoving: { moving in
-                    pagerIdleTask?.cancel()
-                    if moving {
-                        if !pagerMoving { pagerMoving = true }
-                    } else {
-                        pagerIdleTask = Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(80))
-                            guard !Task.isCancelled else { return }
-                            pagerMoving = false
-                        }
-                    }
-                })
             }
             // 按页对齐（不是按视口高度整倍数翻）：页高和视口差零点几点时，翻多集也不会越积越偏
             .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
             .scrollPosition(id: $page)
             .scrollIndicators(.hidden)
             .scrollDisabled(seeking)
+            .hgObserveScroll(onMoving: { moving in
+                pagerIdleTask?.cancel()
+                if moving {
+                    if !pagerMoving { pagerMoving = true }
+                } else {
+                    pagerIdleTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(300))
+                        guard !Task.isCancelled else { return }
+                        pagerMoving = false
+                    }
+                }
+            })
             .ignoresSafeArea()
             .background(Color.black)
             .offset(x: edgeOffset)
@@ -575,6 +574,11 @@ struct HGPlayerScreen: View {
             .onChange(of: session.index) { _, i in if page != i { withAnimation(.easeInOut(duration: 0.3)) { page = i } } }
             // scrollPosition 的初值对 LazyVStack 不生效：首帧后显式滚到起始集
             .onAppear { proxy.scrollTo(session.index, anchor: .top); page = session.index }
+            .task(id: session.series.cover) {
+                // 环境光：封面模糊一次，静止铺底
+                coverArt = DYCoverArt.cached(session.series.coverURL)
+                if coverArt == nil { coverArt = await DYCoverArt.load(session.series.coverURL) }
+            }
             #if DEBUG
             // 真机自动化：每集播到 N 秒就上滑（走和手滑一样的 page 路径）
             .task {
@@ -597,18 +601,40 @@ struct HGPlayerScreen: View {
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         ZStack {
             Color.black
-            // 首帧海报垫底：画面层出帧后自然把它盖住，不再依赖 ready 回调撤封面
-            if let poster = session.posters[ep.vid] {
-                posterView(poster, size: size).allowsHitTesting(false)
-            }
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
             // 这一块不放在「是不是当前集」的分支里——切集时视图身份不变，滑动途中不拆不装、不重新淡入
             if let s = session.slot(for: i) {
+                if ambientLevel > 0 {
+                    DYAmbientBackdrop(player: s.player, output: s.output, active: true,
+                                      dim: Double(ambientLevel) / 100, fillWidth: fillWidth,
+                                      seed: coverArt ?? session.ambientSeeds[ep.vid])
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier(i == session.index ? "hg.player.ambient" : "hg.player.ambient.side")
+                }
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
                              isCurrent: i == session.index,
-                             )
-                    .scaleEffect(i == session.index ? userScale * pinchScale : 1)
+                             onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) },
+                             onShift: { dx in if leftShift[ep.vid] != dx { leftShift[ep.vid] = dx } })
+                    .offset(x: leftShift[ep.vid] ?? 0)
                     .clipped()
+            } else if let poster = session.posters[ep.vid], ambientLevel > 0, let seed = coverArt ?? session.ambientSeeds[ep.vid] {
+                Image(uiImage: seed).resizable().scaledToFill()
+                    .frame(width: size.width, height: size.height).clipped()
+                    .overlay(Color.black.opacity(Double(ambientLevel) / 100))
+                    .ignoresSafeArea().allowsHitTesting(false)
+                    .overlay { posterView(poster, size: size).allowsHitTesting(false) }
+            }
+            // 画面层还没出第一帧：盖首帧海报（有的话），没有就模糊封面
+            if !session.isDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil {
+                if let poster = session.posters[ep.vid] {
+                    posterView(poster, size: size).allowsHitTesting(false)
+                } else {
+                    HGCover(url: session.series.coverURL).blur(radius: 18).opacity(0.35).allowsHitTesting(false)
+                    if i != session.index {
+                        Text("第 \(ep.number) 集").font(.headline).foregroundStyle(.white.opacity(0.7))
+                    }
+                }
             }
             if i == session.index {
                 // 沉浸式只藏菜单，弹幕照常
@@ -633,14 +659,20 @@ struct HGPlayerScreen: View {
                     },
                     verticalFirst: true,
                     onPinchBegan: {},
-                    onPinchChanged: { pinchScale = $0 },
+                    // 捏合只切铺满 / 完整画面，画面不跟着手指放大（DouDuo 同款）
+                    onPinchChanged: { _ in },
                     onPinchEnded: { s in
-                        userScale = max(1, min(3, userScale * s)); pinchScale = 1
-                        if userScale < 1.05 { withAnimation(.spring(duration: 0.25)) { userScale = 1 } }
+                        let want: Bool? = s > 1.12 ? true : (s < 0.9 ? false : nil)
+                        guard let want, want != fillWidth else { return }
+                        withAnimation(.easeOut(duration: 0.25)) { fillWidth = want }
+                        userScale = 1
+                        flash(want ? "铺满全屏" : "完整画面")
                     },
                     onPinchCancelled: { pinchScale = 1 },
                     onTwoFingerSwipeLeft: { openAllEpisodes() },
-                    onTwoFingerSwipeRight: { HGGestureHint.markUsed(); goBack() })
+                    onTwoFingerSwipeRight: { HGGestureHint.markUsed(); goBack() },
+                    onTwoFingerSwipeUp: { runTwoFinger(twoUp) },
+                    onTwoFingerSwipeDown: { runTwoFinger(twoDown) })
                     .modifier(HGSurfaceA11y(session: session, current: page == i, number: ep.number))
                 if heartBurst { Image(systemName: "heart.fill").font(.system(size: 96)).foregroundStyle(HGTheme.accent).transition(.scale.combined(with: .opacity)).allowsHitTesting(false) }
                 if pausedByUser {
@@ -671,8 +703,10 @@ struct HGPlayerScreen: View {
         let fill = DYVideoFit.presentation(fillWidth: fillWidth, videoAspect: img.size.width / max(img.size.height, 1),
                                            screenAspect: size.width / max(size.height, 1)) == .aspectFill
         HGTrace.once("poster \(ObjectIdentifier(img).hashValue % 10000) \(fill ? "FILL" : "FIT") img=\(Int(img.size.width))x\(Int(img.size.height)) page=\(Int(size.width))x\(Int(size.height))")
+        let left = !fill && DYDuoMetrics.isDuoHardware && DYDuoMetrics.hingeClosedNow
+            && size.height > size.width && img.size.width < img.size.height
         return Image(uiImage: img).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
-            .frame(width: size.width, height: size.height).clipped()
+            .frame(width: size.width, height: size.height, alignment: left ? .leading : .center).clipped()
             .accessibilityIdentifier("hg.player.poster")
     }
 
@@ -709,53 +743,30 @@ struct HGPlayerScreen: View {
                 .padding(.horizontal, DDMedia.chromeSidePadding).padding(.top, safeTop)
                 Spacer()
             }
-            // DouDuo 默认模式的数值：栏整体 offset(x: -9)（compact）、栏底 56、整行离底 max(安全区,18)+36；进度条在这 36 里
-            HStack(alignment: .bottom, spacing: 12) {
-                VStack(alignment: .leading, spacing: 10) {
-                    // 动作栏平铺在剧名上方：小图标、无胶囊底
-                    railRow
-                    if showInfo {
-                        info(ep)
-                            .transition(.opacity)
-                            .accessibilityIdentifier("hg.player.info")
-                    }
-                }
-                Spacer(minLength: 0)
-                VStack(spacing: DDMedia.actionGroupSpacing) {
-                    if backOnRail {
-                        backButton.frame(width: DDMedia.actionColumnWidth)
-                    }
-                    moreButton.frame(width: DDMedia.actionColumnWidth)
-                }
-                // 中线对齐首页标签栏胶囊 + 推荐页进出（从胶囊的位置长出来 / 缩回去）。
-                // 放在下面各 offset 之内：几何代理读到的是它们都生效后的真实位置
-                .modifier(HGRailMorphEffect(capsule: tabCapsule))
-                // DouDuo 默认模式同款：先按系统右侧栏（横屏状态栏列）让位，再按遮挡区（外屏摄像头）微调
-                // DouDuo 默认模式同款（DouyinFeedView actions）：展开时栏中线对齐右侧系统栏列（信号圈）中线，再减 6pt 视觉修正；外屏不动
-                .offset(x: DYDuoMetrics.actionRailHorizontalOffset(
-                    isRegular: hSize == .regular, trailingInset: systemColumnInset,
-                    columnWidth: DDMedia.actionColumnWidth, outerPadding: DDMedia.chromeSidePadding,
-                    opticalLeadingInset: 6))
-                .scaleEffect(fit.scale, anchor: .bottomTrailing)
-                .background(GeometryReader { g in
-                    Color.clear.onChange(of: g.frame(in: .global).minY, initial: true) { _, y in
-                        // 只记"没被推之前"的位置：减掉当前推量，避免推完再推的抖动
-                        let raw = y - railPush
-                        if abs(raw - railTopY) > 1 { railTopY = raw }
-                        let win = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow
-                        if !pagerMoving { HGTrace.once("railpos win=\(Int(win?.bounds.width ?? 0))x\(Int(win?.bounds.height ?? 0)) top=\(Int(y)) bottom=\(Int(g.frame(in: .global).maxY)) h=\(Int(g.size.height)) safeB=\(Int(safeBottom)) winSafeB=\(Int(win?.safeAreaInsets.bottom ?? -1)) layerB=\(Int(layerInsets.bottom)) fit=\(Int(fit.bottom))/\(String(format: "%.2f", fit.scale)) h=\(hSize == .regular ? "R" : "C")") }
-                    }
-                })
-                .offset(x: hSize == .compact ? -9 : 0, y: push)
-                .onChange(of: push, initial: true) { _, p in railPush = p }
-                .padding(.bottom, fit.bottom)
+            // DouDuo TikTok 概念版：剧名 + 底部一排撑到胶囊左边（只给胶囊让位：胶囊外沿 + 8 缝），
+            // 离底 max(安全区 − 12, 12)；没有底部进度条，进度画在胶囊玻璃边上
+            VStack(alignment: .leading, spacing: DYTikTokBar.gapAboveBar) {
+                if showInfo { info(ep).transition(.opacity).accessibilityIdentifier("hg.player.info") }
+                tikTokBar
             }
-            .padding(.horizontal, DDMedia.chromeSidePadding)
-            // 直板机横屏：灵动岛竖在左 / 右边，菜单栏和剧名让开它那一侧
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, capsuleLeft ? HGNavPlacement.reserve(left: true) : DDMedia.chromeSidePadding)
+            .padding(.trailing, capsuleLeft ? DDMedia.chromeSidePadding : HGNavPlacement.reserve(left: false))
             .padding(.leading, islandDodge.leading)
-            .padding(.trailing, islandDodge.trailing)
-            .padding(.bottom, max(safeBottom, 18) + 36)
-            if !minimal { progressBar.padding(.bottom, max(safeBottom, 18) + 4) }
+            .padding(.bottom, max(safeBottom - 12, 12))
+            // 「更多」开着：点菜单以外任何地方都收起（这一下只收菜单，不传给视频）
+            if navMoreOpen {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { withAnimation(.easeIn(duration: 0.16)) { navMoreOpen = false } }
+                    .simultaneousGesture(DragGesture(minimumDistance: 8).onEnded { _ in
+                        withAnimation(.easeIn(duration: 0.16)) { navMoreOpen = false }
+                    })
+                    .accessibilityIdentifier("hg.nav.more.dismiss")
+            }
+            // 胶囊：所有页面同一个固定位置
+            navCapsule
         }
         .foregroundStyle(.white)
         .animation(.easeOut(duration: 0.15), value: showInfo)
@@ -795,12 +806,10 @@ struct HGPlayerScreen: View {
     /// 菜单栏整列的自然高度（DDActionRail 的数值：每格有字 50 / 无字 36，格距 9，胶囊上下 8，胶囊到「更多」12，「更多」50）
     private func railFit(backOnRail: Bool) -> (bottom: CGFloat, scale: CGFloat) {
         let window = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.bounds.size ?? .zero
-        var cells: [CGFloat] = []
-        if session.series.source == .hongguo { cells += [50, 50] }
-        cells += [50, 50, 36]   // 收藏、沉浸式、（无字格）
-        var natural = cells.reduce(0, +) + CGFloat(max(0, cells.count - 1)) * DDMedia.actionItemSpacing + 16
-        natural += DDMedia.actionGroupSpacing + 50
-        if backOnRail { natural += railCapsuleWidth + DDMedia.actionGroupSpacing }
+        // 下胶囊（几格 × 36 + 上下 4）+ 底部 TikTok 一排
+        var natural = HGNavMetrics.height(items: navEntries.count + 1)
+        natural += DYTikTokBar.rowHeight + DYTikTokBar.gapAboveBar
+        _ = backOnRail
         // 栏下面固定要留的：进度条那 36 + 底部安全区；
         // 栏上面要躲开右上角的信号 / 时间圈：顶部安全区再加 16pt 间隙（外屏的信号圈比安全区还往下伸）
         let below = max(safeBottom, 18) + 36
@@ -808,8 +817,8 @@ struct HGPlayerScreen: View {
         let room = window.height - below - above
         // 栏底空白 36（外屏）。内屏：栏底离屏幕下沿的距离直接照抄外屏实际算出来的那个数，
         // 合上 / 展开菜单栏落在同一高度（以前内屏走自己的安全区 + 8，比外屏高一截）
-        var gap: CGFloat = 36
-        if hSize == .regular {
+        var gap: CGFloat = 0
+        if hSize == .regular, false {
             // 可以是负数（内屏底部安全区比外屏大时往下压），最多压到进度条上方 12pt
             gap = max(-24, HGRailAnchor.outerBottom - below)
         }
@@ -860,26 +869,11 @@ struct HGPlayerScreen: View {
                     .foregroundStyle(.white)
                     .frame(width: railCapsuleWidth, height: railCapsuleWidth)
                     .contentShape(Circle())
-                    .ddMediaSoftCircle()
+                    .ddMediaGlassCircle()
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("hg.player.close")
         }
-    }
-
-    /// 「更多」：跟原来一样是玻璃圆，只是动作栏已经平铺，单独留在右下角。
-    private var moreButton: some View {
-        Button { showMore = true } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: DDMedia.moreGlyphSize, weight: .regular, design: .rounded))
-                .foregroundStyle(.white)
-                .frame(width: railCapsuleWidth, height: railCapsuleWidth)
-                .contentShape(Circle())
-                .ddMediaSoftCircle()
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("更多")
-        .accessibilityIdentifier("hg.more")
     }
 
     private func goBack() { if let feed { feed.back() } else { dismiss() } }
@@ -1005,8 +999,128 @@ struct HGPlayerScreen: View {
         .ddMediaLabelShadow()
     }
 
-    /// 动作栏条目（点赞 / 评论 / 收藏 / 沉浸式）：竖栏和标题上方的平铺栏共用同一份。
-    private var railItems: [DDActionRail.Item] {
+    /// DouDuo 同款右侧栏：玻璃胶囊（点赞 / 评论 / 收藏）+ 玻璃圆「更多」（铺满在更多里）
+    // MARK: 下胶囊（DouDuo 概念模式）
+
+    /// 胶囊 5 格跟首页同一根：首页 / 推荐 / 搜索 / 我的 / 更多
+    private var navEntries: [HGNavEntry] {
+        HGRootTab.navOrder.map { t in
+            HGNavEntry(id: "tab.\(t)", title: t.navTitle, icon: t.navIcon, selected: feed != nil && t == .feed) {
+                if feed != nil && t == .feed { return }
+                HGRootRouter.shared.go(t)
+                if feed == nil { dismiss() }
+            }
+        }
+    }
+
+    private var playerQuickEntries: [HGNavEntry] {
+        var e: [HGNavEntry] = [
+            HGNavEntry(id: "episodes", title: feed == nil ? "选集" : "看全集", icon: "list.number") { openAllEpisodes() },
+            HGNavEntry(id: "immersive", title: "沉浸式",
+                       icon: immersiveOn ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                       selected: immersiveOn) { toggleImmersive() },
+            HGNavEntry(id: "fill", title: fillWidth ? "完整画面" : "铺满全屏",
+                       icon: fillWidth ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward",
+                       selected: fillWidth) { fillWidth.toggle(); userScale = 1; flash(fillWidth ? "铺满：开" : "完整画面") },
+        ]
+        e.append(HGNavEntry(id: "tv", title: cast.active ? "停止投屏" : "投到电视", icon: "tv", selected: cast.active) {
+            if cast.active { stopCast() } else { castToTV() }
+        })
+        return e
+    }
+
+    private var navMoreItems: [HGNavMoreItem] {
+        var m: [HGNavMoreItem] = playerQuickEntries.map { e in
+            HGNavMoreItem(id: "hg.more.\(e.id)", title: e.title, icon: e.icon, isOn: e.id == "episodes" ? nil : e.selected, action: e.action)
+        }
+        m += [
+            HGNavMoreItem(id: "hg.more.quality", title: quality == .auto ? "清晰度" : quality.title, icon: "sparkles.tv") { openMoreSheet(.quality) },
+            HGNavMoreItem(id: "hg.more.rate", title: session.rate == 1 ? "倍速" : String(format: "%g×", session.rate),
+                          icon: "gauge.with.dots.needle.33percent", isOn: session.rate != 1) { openMoreSheet(.rate) },
+            HGNavMoreItem(id: "hg.more.danmaku", title: danmakuOn ? "弹幕" : "弹幕关",
+                          icon: danmakuOn ? "captions.bubble.fill" : "captions.bubble", isOn: danmakuOn) { openMoreSheet(.danmaku) },
+            HGNavMoreItem(id: "hg.more.minimal", title: minimal ? "退出极简" : "极简模式", icon: "rectangle", isOn: minimal) {
+                withAnimation(.easeOut(duration: 0.2)) { minimal.toggle() }
+                flash(minimal ? "极简模式：暂停时显示详情" : "已退出极简")
+            },
+        ]
+        if session.pip.supported {
+            m.append(HGNavMoreItem(id: "hg.more.pip", title: "画中画", icon: "pip.enter") { session.pip.start() })
+        }
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            let wide = isLandscapeWindow
+            m.append(HGNavMoreItem(id: "hg.more.rotate", title: wide ? "竖屏" : "横屏", icon: "rotate.right") { setOrientation(landscape: !wide) })
+        }
+        m.append(HGNavMoreItem(id: "hg.more.side", title: capsuleLeft ? "菜单靠右" : "菜单靠左",
+                               icon: capsuleLeft ? "sidebar.right" : "sidebar.left") {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { capsuleLeft.toggle() }
+        })
+        if feed == nil { m.append(HGNavMoreItem(id: "hg.more.back", title: "返回", icon: "chevron.backward") { goBack() }) }
+        return m
+    }
+
+    private var navCapsule: some View {
+        HGNavCapsule(entries: navEntries, moreItems: navMoreItems, moreOpen: $navMoreOpen,
+                     title: session.title, onLeft: capsuleLeft,
+                     progress: { [session] in session.duration > 0 ? session.position / session.duration : 0 },
+                     seeking: seeking)
+            .overlay(alignment: .topLeading) {
+                if commentTip {
+                    commentTipBubble
+                        .frame(width: 0, height: 34, alignment: .trailing)
+                        .offset(x: -10, y: -40)
+                }
+            }
+            .modifier(HGNavPlaced(onLeft: capsuleLeft))
+    }
+
+    /// 底部 TikTok 一排：点赞 / 评论 / 收藏 / 选集
+    private var tikTokBar: some View {
+        let fav = library.isFavorite(session.series.id)
+        let liked = library.isLiked(session.episode.vid)
+        let stat = session.episodeStat
+        let locked = session.episode.number > HGCommentPolicy.publicEpisodes
+        return HStack(spacing: 0) {
+            if session.series.source == .hongguo {
+                DYTikTokBarButton(icon: "heart.fill",
+                                  text: HGRailMemo.text("likes", stat?.likes.map { DDMedia.count($0 + (liked ? 1 : 0)) }) ?? "点赞",
+                                  tint: liked ? DDMedia.danger : .white, id: "hg.rail.likes", name: "点赞") { toggleLike() }
+                DYTikTokBarButton(icon: "ellipsis.bubble.fill",
+                                  text: HGRailMemo.text("comments", stat?.comments.map(DDMedia.count)) ?? "评论",
+                                  tint: locked ? .white.opacity(0.45) : .white, id: "hg.rail.comments", name: "评论") {
+                    if locked { showCommentTip() } else { showComments = true }
+                }
+            }
+            DYTikTokBarButton(icon: "star.fill",
+                              text: HGRailMemo.text("favorite", session.stats?.follows.map { DDMedia.count($0 + (fav ? 1 : 0)) }) ?? "收藏",
+                              tint: fav ? DDMedia.warning : .white, id: "hg.rail.favorite", name: "收藏") { library.toggleFavorite(session.series) }
+            DYTikTokBarButton(icon: "square.stack.fill", text: "第\(session.episode.number)集",
+                              tint: .white, id: "hg.rail.episodes", name: "选集") { openAllEpisodes() }
+        }
+        .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("hg.rail")
+        .accessibilityValue(fav ? "已收藏" : "未收藏")
+    }
+
+    private func openMoreSheet(_ sub: MoreSub) {
+        moreSub = sub
+        showMore = true
+    }
+
+    private func runTwoFinger(_ raw: String) {
+        switch HGTwoFingerChoice(rawValue: raw) ?? .none {
+        case .more:
+            // 沉浸着先把菜单放出来，再弹「更多」
+            if clean { cleanTask?.cancel(); cleanTask = nil; withAnimation(.easeOut(duration: 0.2)) { clean = false } }
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.55)) { navMoreOpen.toggle() }
+        case .immersive: navMoreOpen = false; toggleConsoleImmersive()
+        case .episodes: openAllEpisodes()
+        case .none: break
+        }
+    }
+
+    private var rail: some View {
         let fav = library.isFavorite(session.series.id)
         let liked = library.isLiked(session.episode.vid)
         let stat = session.episodeStat
@@ -1030,18 +1144,7 @@ struct HGPlayerScreen: View {
                            icon: immersiveOn ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                            text: "沉浸式", glyphScale: 0.72) { toggleImmersive() })
         // 铺满按钮从右侧栏挪进「更多」（hg.more.fill）；双指捏合照样能切
-        return items
-    }
-
-    /// 平铺在短剧标题上方的动作栏：小图标、无胶囊底，直接压在画面上。
-    private var railRow: some View {
-        DDActionRailRow(items: railItems)
-    }
-
-    /// DouDuo 同款右侧栏：玻璃胶囊（点赞 / 评论 / 收藏）+ 玻璃圆「更多」（铺满在更多里）
-    private var rail: some View {
-        let fav = library.isFavorite(session.series.id)
-        return DDActionRail(items: railItems, width: railCapsuleWidth) { showMore = true }
+        return DDActionRail(items: items, width: railCapsuleWidth) { showMore = true }
             .overlay(alignment: .topLeading) {
                 if commentTip {
                     // 宽 0 + 右对齐：气泡从栏左边缘往左长，不会出屏
@@ -1527,6 +1630,7 @@ struct HGVideoLayer: UIViewRepresentable {
     /// 当前集那一页才接画中画（预备页的画面层不接）
     var isCurrent = true
     var onReadyForDisplay: ((Bool) -> Void)? = nil
+    var onShift: ((CGFloat) -> Void)? = nil
     /// 同一个 AVPlayer 复用同一块画面层：推荐页预热的下一部转正时，页面从「预热画面」换成完整播放页，
     /// 新建 AVPlayerLayer 会让解码管线重建（真机：起播 1.5 秒、播 1 秒跳回开头）。挪同一个 view 过去就不重建
     private static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
@@ -1537,6 +1641,7 @@ struct HGVideoLayer: UIViewRepresentable {
             v.container = container
             v.fillWidth = fillWidth
             v.onReadyForDisplay = onReadyForDisplay
+            v.onShift = onShift
             return v
         }
         let v = HGPlayerLayerView()
@@ -1546,6 +1651,7 @@ struct HGVideoLayer: UIViewRepresentable {
         v.container = container
         v.fillWidth = fillWidth
         v.onReadyForDisplay = onReadyForDisplay
+        v.onShift = onShift
         v.pip = pip
         if isCurrent { pip.prepareManual(layer: v.playerLayer) }   // 不建控制器：退出 App 不会自动画中画
         return v
@@ -1555,6 +1661,7 @@ struct HGVideoLayer: UIViewRepresentable {
         v.container = container
         v.fillWidth = fillWidth
         v.onReadyForDisplay = onReadyForDisplay
+        v.onShift = onShift
         if isCurrent { v.pip = pip; pip.prepareManual(layer: v.playerLayer) }
         v.applyGravity()
     }
@@ -1562,14 +1669,12 @@ struct HGVideoLayer: UIViewRepresentable {
 
 final class HGPlayerLayerView: UIView {
     var fillWidth = true
-    private var stallTimer: Timer?
-    private var stallTicks = 0
-    private var stallFixes = 0
-    private var slowSizeTicks = 0
-    private var forceDisplay = false
+    /// Duo 外屏竖屏没铺满：画面要往左挪多少（SwiftUI 那层 offset，UIView.transform 会被 SwiftUI 布局冲掉）
+    var onShift: ((CGFloat) -> Void)?
+    private var shift: CGFloat = 0
     var container: CGSize = .zero
     weak var pip: DYPictureInPicture?
-    var onReadyForDisplay: ((Bool) -> Void)?
+    var onReadyForDisplay: ((Bool) -> Void)? { didSet { onReadyForDisplay?(playerLayer.isReadyForDisplay && resolved) } }
     private var readyObs: NSKeyValueObservation?
     private var sizeObs: NSKeyValueObservation?
     private var detached: AVPlayer?
@@ -1607,6 +1712,16 @@ final class HGPlayerLayerView: UIView {
     required init?(coder: NSCoder) { fatalError() }
     deinit { bgObs.forEach(NotificationCenter.default.removeObserver) }
     override func layoutSubviews() { super.layoutSubviews(); applyGravity() }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // 铰链状态是异步报上来的：开合之后重新判一次要不要靠左
+        if window != nil, hingeObs == nil {
+            hingeObs = NotificationCenter.default.addObserver(forName: .dyHingeChanged, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.applyGravity() }
+            }
+        }
+    }
+    private var hingeObs: NSObjectProtocol?
 
     /// 已经按画面尺寸定好铺满方式的 item。没定好之前画面层不露（DouDuo：surface 首帧前隐藏，看不到中间态）：
     /// 真机日志——下一集刚备好就滑过去，画面层先按默认「完整画面」出了一帧，80ms 后尺寸到了才改成铺满 = 闪一下
@@ -1650,46 +1765,6 @@ final class HGPlayerLayerView: UIView {
     }
 
     /// 画面层重挂一次：渲染面跟着重建，再按当前位置零容差重解一帧
-    /// 声音在走但画面层迟迟不出帧（回滚旧页、换 CDN、切前后台都可能触发）：3 秒重挂一次，最多 3 次。
-    func startStallWatch() {
-        guard stallTimer == nil else { return }
-        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.stallTick() }
-        }
-        RunLoop.main.add(t, forMode: .common)
-        stallTimer = t
-    }
-
-    private func stallTick() {
-        guard window != nil, let p = playerLayer.player else { return }
-        reportReady()
-        guard p.timeControlStatus == .playing, !arming else {
-            stallTicks = 0
-            return
-        }
-        if !resolved, !forceDisplay {
-            slowSizeTicks += 1
-            if slowSizeTicks >= 4 {
-                forceDisplay = true
-                playerLayer.opacity = 1
-                playerLayer.videoGravity = .resizeAspect
-                reportReady(force: true)
-                HGTrace.log("尺寸 2s 未就绪 → 先 FIT 放出画面")
-            }
-        }
-        if playerLayer.isReadyForDisplay {
-            stallTicks = 0
-            stallFixes = 0
-            return
-        }
-        stallTicks += 1
-        guard stallTicks >= 6, stallFixes < 3 else { return }
-        stallTicks = 0
-        stallFixes += 1
-        HGTrace.log("layer 3s 无帧 → 重挂 #\(stallFixes)")
-        rearmNow(p)
-    }
-
     private func rearmNow(_ p: AVPlayer) {
         let paused = p.timeControlStatus == .paused
         let now = p.currentTime()
@@ -1723,14 +1798,13 @@ final class HGPlayerLayerView: UIView {
     }
 
     /// 只有「画面层有帧 + 铺满方式已按本集尺寸定好」才算出帧（撤海报）
-    func reportReady(force: Bool = false) {
-        let r = playerLayer.isReadyForDisplay && (resolved || forceDisplay)
-        if r, arming, !force { return }   // 重挂后先把海报留住，等当前位置那一帧解出来
-        if !force, reported == r { return }
+    func reportReady() {
+        let r = playerLayer.isReadyForDisplay && resolved
+        if r, arming { return }   // 重挂后先把海报留住，等当前位置那一帧解出来
+        guard reported != r else { return }
         reported = r
         HGTrace.log("layer ready=\(r) gravity=\(playerLayer.videoGravity == .resizeAspectFill ? "FILL" : "FIT") bounds=\(Int(bounds.width))x\(Int(bounds.height))")
-        let cb = onReadyForDisplay
-        DispatchQueue.main.async { cb?(r) }
+        onReadyForDisplay?(r)
     }
 
     func applyGravity() {
@@ -1738,16 +1812,23 @@ final class HGPlayerLayerView: UIView {
         let item = playerLayer.player?.currentItem
         guard let item, case let size = item.presentationSize, size.width > 1, size.height > 1,
               box.width > 1, box.height > 1 else {
-            // 尺寸还没到：用 FIT 先放出来，绝不能藏着（藏着就是黑屏只有声音）
-            CATransaction.begin(); CATransaction.setDisableActions(true)
-            if playerLayer.videoGravity != .resizeAspect { playerLayer.videoGravity = .resizeAspect }
-            if playerLayer.opacity != 1 { playerLayer.opacity = 1 }
-            CATransaction.commit()
+            // 尺寸还没到：先藏着，不按默认方式露一帧
+            if !resolved, playerLayer.opacity != 0 {
+                CATransaction.begin(); CATransaction.setDisableActions(true); playerLayer.opacity = 0; CATransaction.commit()
+            }
             return
         }
         let g: AVLayerVideoGravity = DYVideoFit.presentation(fillWidth: fillWidth, videoAspect: size.width / size.height,
                                                              screenAspect: box.width / box.height) == .aspectFill ? .resizeAspectFill : .resizeAspect
         CATransaction.begin(); CATransaction.setDisableActions(true)   // 不要隐式动画（改 gravity 默认会动画过渡）
+        // Duo 外屏：没铺满的竖屏视频靠最左放，右边空出来给竖胶囊 / 状态列
+        let fitW = box.height * size.width / size.height
+        let dx: CGFloat = (g == .resizeAspect && DYDuoMetrics.isDuoHardware && DYDuoMetrics.hingeClosedNow
+                               && box.height > box.width && size.width < size.height && fitW < box.width - 1)
+            ? -(box.width - fitW) / 2 : 0
+        // 画面层会跨页面复用（推荐页预热 → 完整播放页挪同一个 view）：新页面的 leftShift 是空的，
+        // 只在 shift 变化时才报 = 复用过来的视频永远不靠左。要靠左时每次都报，接收方自己去重
+        if shift != dx || dx != 0 { shift = dx; let f = onShift; DispatchQueue.main.async { f?(dx) } }
         if playerLayer.videoGravity != g {
             HGTrace.log("gravity \(g == .resizeAspectFill ? "FILL" : "FIT") video=\(Int(size.width))x\(Int(size.height)) box=\(Int(box.width))x\(Int(box.height))")
             playerLayer.videoGravity = g
@@ -1798,10 +1879,8 @@ final class HGPlayerLayerView: UIView {
     static func refresh(forcePortrait: Bool = false) {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
         scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-        if forcePortrait, scene.effectiveGeometry.interfaceOrientation.isLandscape,
-           UIDevice.current.userInterfaceIdiom == .phone, !DYDuoMetrics.isDuoHardware {
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-        }
+        // 直板机首页也支持横屏了：离开播放页不再强制转回竖屏
+        _ = forcePortrait
     }
 }
 
