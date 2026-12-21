@@ -915,13 +915,13 @@ struct HGShelfHome: View {
         }
     }
 
-    /// 停在一盒上就开始放（不再额外等：取详情、片源、缓冲本身就要时间）；续播的从断点放
     /// 拆开插值表达式，避免 Swift 类型检查超时
     @MainActor private var autoPreviewKey: String {
         let busy = HGRootRouter.shared.player != nil
         return "\(settledID ?? "")|\(autoplay)|\(busy)"
     }
 
+    /// 停在一盒上就开始放（不再额外等：取详情、片源、缓冲本身就要时间）；续播的从断点放
     private func autoPreview() async {
         guard autoplay, let it = selectedItem, settledID != nil, it.series.upcoming != true, !dockOpen else { preview.cancel(); return }
         // 从播放页退回来：盒面已经接回了那台播放器在放，别重来
