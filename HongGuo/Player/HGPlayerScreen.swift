@@ -1573,11 +1573,15 @@ struct HGVideoLayer: UIViewRepresentable {
         v.onReadyForDisplay = onReadyForDisplay
         if isCurrent { v.pip = pip; pip.prepareManual(layer: v.playerLayer) }
         v.applyGravity()
+        v.startStallWatch()
     }
 }
 
 final class HGPlayerLayerView: UIView {
     var fillWidth = true
+    private var stallTimer: Timer?
+    private var stallTicks = 0
+    private var stallFixes = 0
     var container: CGSize = .zero
     weak var pip: DYPictureInPicture?
     var onReadyForDisplay: ((Bool) -> Void)? { didSet { onReadyForDisplay?(playerLayer.isReadyForDisplay && resolved) } }
@@ -1661,6 +1665,34 @@ final class HGPlayerLayerView: UIView {
     }
 
     /// 画面层重挂一次：渲染面跟着重建，再按当前位置零容差重解一帧
+    /// 声音在走但画面层迟迟不出帧（回滚旧页、换 CDN、切前后台都可能触发）：3 秒重挂一次，最多 3 次。
+    func startStallWatch() {
+        guard stallTimer == nil else { return }
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stallTick() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        stallTimer = t
+    }
+
+    private func stallTick() {
+        guard window != nil, let p = playerLayer.player, p.timeControlStatus == .playing, !arming else {
+            stallTicks = 0
+            return
+        }
+        if playerLayer.isReadyForDisplay {
+            stallTicks = 0
+            stallFixes = 0
+            return
+        }
+        stallTicks += 1
+        guard stallTicks >= 6, stallFixes < 3 else { return }
+        stallTicks = 0
+        stallFixes += 1
+        HGTrace.log("layer 3s 无帧 → 重挂 #\(stallFixes)")
+        rearmNow(p)
+    }
+
     private func rearmNow(_ p: AVPlayer) {
         let paused = p.timeControlStatus == .paused
         let now = p.currentTime()
