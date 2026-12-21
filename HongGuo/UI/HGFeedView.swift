@@ -330,6 +330,11 @@ enum HGFeedPosture {
 struct HGFeedView: View {
     @State private var model = HGFeedModel.shared
     @State private var current: String?
+    /// 分页绑定（scrollPosition 专用）；current 才是“已确认落页”，也就是会话页
+    @State private var scrollID: String?
+    @State private var userScrolling = false
+    @State private var programmaticScroll = false
+    @State private var scrollEndTask: Task<Void, Never>?
     /// 当前一屏的播放会话（只有一个 AVPlayer 在跑）；下一部的第 1 集提前下好
     @State private var session: HGPlaybackSession?
     @State private var sessionID: String?
@@ -378,25 +383,20 @@ struct HGFeedView: View {
                                 page(item, size: geo)
                                     .frame(width: geo.width, height: geo.height)
                                     .id(item.id)
-                                    .background {
-                                        // iOS 17 回滚不更新 scrollPosition：按真正居中的页认页
-                                        HGPageCenterProbe {
-                                            if current != item.id { current = item.id }
-                                        }
-                                    }
                             }
                         }
                         .scrollTargetLayout()
                         .hgDisableScrollToTop()   // 点屏幕顶部不再跳回第一部
                     }
                     .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: $current)
+                    .scrollPosition(id: $scrollID, anchor: .center)
 
                     .scrollIndicators(.hidden)
+                    .simultaneousGesture(feedDragWatch)
                     .refreshable {
                         session?.stop(); session = nil; sessionID = nil
                         warm?.stop(); warm = nil; warmID = nil
-                        model.reshuffle(); current = model.items.first?.id
+                        model.reshuffle(); setPage(model.items.first?.id)
                     }
                     .accessibilityIdentifier("hg.feed")
                 }
@@ -419,6 +419,7 @@ struct HGFeedView: View {
                             session?.stop(); session = nil; sessionID = nil
                             warm?.stop(); warm = nil; warmID = nil
                             current = nil
+                            scrollID = nil
                             model.setChannel(id)
                         } label: {
                             Text(name).font(on ? .headline : .subheadline)
@@ -445,17 +446,30 @@ struct HGFeedView: View {
           .ignoresSafeArea()
           .onChange(of: posture, initial: true) { _, want in
               model.setWant(landscape: want, keep: current)
-              if current == nil || !model.items.contains(where: { $0.id == current }) { current = model.items.first?.id }
+              if current == nil || !model.items.contains(where: { $0.id == current }) { setPage(model.items.first?.id) }
           }
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
         // 推荐页不要主菜单（竖屏半折叠下半屏是触控板，系统标签栏会盖在上面）
         .toolbar(.hidden, for: .tabBar)
+        // 参照 DouDuo：只有用户拖动才认落页；回弹/代码滚动一律拉回已确认的会话页
+        .onChange(of: scrollID) { _, id in
+            guard let id, model.items.contains(where: { $0.id == id }) else { return }
+            if userScrolling {
+                if current != id { current = id }
+            } else if current == nil {
+                current = id
+            } else if programmaticScroll {
+                // 代码滚动途中，中间页不算落页
+            } else if id != current {
+                scrollID = current
+            }
+        }
         .onChange(of: current) { _, id in focus(id) }
         .onChange(of: qualityRaw) { _, _ in warm?.stop(); warm = nil; warmID = nil }
         // 列表从空到有（切到还没备好的那种画幅、等它下完）：落到第一部
-        .onChange(of: model.items.first?.id) { _, first in if current == nil { current = first } }
+        .onChange(of: model.items.first?.id) { _, first in if current == nil { setPage(first) } }
         // 开播 3 秒算看过：下次启动不再推荐同一集
         // （读进度放在小视图里：推荐页 body 不跟着每 0.25 秒重算）
         .background {
@@ -572,15 +586,44 @@ struct HGFeedView: View {
         return s
     }
 
+    /// 代码翻页：current 先落，scrollID 再带动画滚过去；期间中间页不算落页
+    private func setPage(_ id: String?) {
+        current = id
+        programmaticScroll = id != nil
+        withAnimation(.easeInOut(duration: 0.32)) { scrollID = id }
+        if id != nil {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(800))
+                programmaticScroll = false
+            }
+        }
+    }
+
+    private var feedDragWatch: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { _ in
+                if !userScrolling { userScrolling = true }
+                scrollEndTask?.cancel()
+            }
+            .onEnded { _ in
+                scrollEndTask?.cancel()
+                scrollEndTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(700))
+                    guard !Task.isCancelled else { return }
+                    userScrolling = false
+                }
+            }
+    }
+
     private func advance(from id: String) {
         guard active, full == nil, detailSeries == nil, current == id, let idx = model.items.firstIndex(where: { $0.id == id }),
               let next = model.items[safe: idx + 1] else { return }
-        withAnimation(.easeInOut(duration: 0.35)) { current = next.id }
+        setPage(next.id)
     }
 
     private func step(_ d: Int, from id: String) {
         guard let idx = model.items.firstIndex(where: { $0.id == id }), let t = model.items[safe: idx + d] else { return }
-        withAnimation(.easeInOut(duration: 0.35)) { current = t.id }
+        setPage(t.id)
     }
 
     private func openDetail() {
