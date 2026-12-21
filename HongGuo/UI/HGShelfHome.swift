@@ -312,7 +312,7 @@ struct HGShelfHome: View {
             let g: HGShelfGeometry = crease.map { c in
                 HGShelfGeometry(width: size.width, top: max(geo.safeAreaInsets.top, 20) + 8, boxBottom: c.top)
             } ?? (wide ? HGShelfGeometry(regionX: inL, regionW: shelfW, top: 18, bottom: 14, height: size.height) : nil) ?? HGShelfGeometry(size: size, top: top, bottom: dockBottom + dockH + 14, captionH: tall ? tallCaptionH : captionH)
-            pageContent(size: size, g: g, tall: tall, wide: wide, inL: inL, shelfW: shelfW, infoX: infoX, infoW: infoW, crease: crease)
+            pageContent(size: size, g: g, tall: tall, wide: wide, inL: inL, shelfW: shelfW, infoX: infoX, infoW: infoW, crease: crease, top: top)
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .contentShape(Rectangle())
             .gesture(drag(g))
@@ -375,7 +375,7 @@ struct HGShelfHome: View {
     @ViewBuilder
     private func pageContent(size: CGSize, g: HGShelfGeometry, tall: Bool, wide: Bool,
                              inL: CGFloat, shelfW: CGFloat, infoX: CGFloat, infoW: CGFloat,
-                             crease: (top: CGFloat, bottom: CGFloat)?) -> some View {
+                             crease: (top: CGFloat, bottom: CGFloat)?, top: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             if let items {
                 if items.isEmpty {
