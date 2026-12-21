@@ -314,7 +314,7 @@ struct HGPageOffsetProbe: UIViewRepresentable {
             let frac = y / pageHeight
             let idx = Int(frac.rounded())
             // 页已经基本停稳（92% 以上）才认，避免过渡中来回跳
-            guard abs(frac - CGFloat(idx)) <= 0.08 else { return }
+            guard !sv.isDragging, abs(frac - CGFloat(idx)) <= 0.08 else { return }
             let clamped = min(max(idx, 0), pageCount - 1)
             guard clamped != last else { return }
             last = clamped

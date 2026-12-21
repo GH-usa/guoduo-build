@@ -594,7 +594,6 @@ struct HGFeedView: View {
         guard idx >= 0, idx < model.items.count else { return }
         let id = model.items[idx].id
         if current != id { current = id }
-        if scrollID != id { scrollID = id }
     }
 
     private func advance(from id: String) {

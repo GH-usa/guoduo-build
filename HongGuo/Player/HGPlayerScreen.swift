@@ -606,7 +606,7 @@ struct HGPlayerScreen: View {
             if let s = session.slot(for: i) {
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
                              isCurrent: i == session.index,
-                             onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) })
+                             )
                     .scaleEffect(i == session.index ? userScale * pinchScale : 1)
                     .clipped()
             }
@@ -1557,7 +1557,6 @@ struct HGVideoLayer: UIViewRepresentable {
         v.onReadyForDisplay = onReadyForDisplay
         if isCurrent { v.pip = pip; pip.prepareManual(layer: v.playerLayer) }
         v.applyGravity()
-        v.startStallWatch()
     }
 }
 
@@ -1570,7 +1569,7 @@ final class HGPlayerLayerView: UIView {
     private var forceDisplay = false
     var container: CGSize = .zero
     weak var pip: DYPictureInPicture?
-    var onReadyForDisplay: ((Bool) -> Void)? { didSet { reportReady(force: true) } }
+    var onReadyForDisplay: ((Bool) -> Void)?
     private var readyObs: NSKeyValueObservation?
     private var sizeObs: NSKeyValueObservation?
     private var detached: AVPlayer?
@@ -1755,7 +1754,6 @@ final class HGPlayerLayerView: UIView {
         resolvedItem = item
         if playerLayer.opacity != 1 { playerLayer.opacity = 1 }
         CATransaction.commit()
-        reportReady()
     }
 }
 
