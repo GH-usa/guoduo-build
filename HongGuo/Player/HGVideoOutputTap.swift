@@ -23,7 +23,10 @@ final class HGVideoOutputTap: NSObject {
 
     @discardableResult
     func attach(_ item: AVPlayerItem) -> AVPlayerItemVideoOutput {
-        if let b = existing(item) { return b.output }
+        lock.lock()
+        let cached = boxes[ObjectIdentifier(item)]?.output
+        lock.unlock()
+        if let cached { return cached }
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA)
         ])

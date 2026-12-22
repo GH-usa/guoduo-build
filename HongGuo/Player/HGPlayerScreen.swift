@@ -1775,7 +1775,7 @@ final class HGPlayerLayerView: UIView {
         guard let p = playerLayer.player, let item = p.currentItem,
               p.timeControlStatus == .playing, item.status == .readyToPlay,
               let buf = item.videoOutputSample else { staleTicks = 0; return }
-        let t = buf.presentationTimeStamp.seconds
+        let t = buf.seconds
         if abs(t - lastSampleTime) > 0.001 {
             lastSampleTime = t
             staleTicks = 0
