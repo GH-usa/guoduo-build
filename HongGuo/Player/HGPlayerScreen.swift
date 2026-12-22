@@ -1649,6 +1649,8 @@ struct HGVideoLayer: UIViewRepresentable {
     var isCurrent = true
     var onReadyForDisplay: ((Bool) -> Void)? = nil
     var onShift: ((CGFloat) -> Void)? = nil
+    /// 这块画面层挂的是哪一集：解出画面时用它把「显示就绪」标在该集上（不依赖上报的时序）
+    var readyTag: String = ""
     /// 同一个 AVPlayer 复用同一块画面层：推荐页预热的下一部转正时，页面从「预热画面」换成完整播放页，
     /// 新建 AVPlayerLayer 会让解码管线重建（真机：起播 1.5 秒、播 1 秒跳回开头）。挪同一个 view 过去就不重建
     private static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
@@ -1660,6 +1662,7 @@ struct HGVideoLayer: UIViewRepresentable {
             v.fillWidth = fillWidth
             v.onReadyForDisplay = onReadyForDisplay
             v.onShift = onShift
+            v.readyTag = readyTag
             return v
         }
         let v = HGPlayerLayerView()
@@ -1685,6 +1688,7 @@ struct HGVideoLayer: UIViewRepresentable {
         v.fillWidth = fillWidth
         v.onReadyForDisplay = onReadyForDisplay
         v.onShift = onShift
+        v.readyTag = readyTag
         if isCurrent { v.pip = pip; pip.prepareManual(layer: v.playerLayer) }
         v.applyGravity()
     }
@@ -1698,7 +1702,7 @@ final class HGPlayerLayerView: UIView {
     var container: CGSize = .zero
     weak var pip: DYPictureInPicture?
     var onReadyForDisplay: ((Bool) -> Void)? { didSet { let ok = playerLayer.isReadyForDisplay && resolved; onReadyForDisplay?(ok) } }
-    /// 这块画面层挂的是哪一集：解出画面时用它把「显示就绪」标在该集上（不依赖上报的时序）
+    /// 这块层挂的是哪一集（解出画面时回报，用来把「显示就绪」标到正确的集上）
     var readyTag: String = ""
     private var readyObs: NSKeyValueObservation?
     private var sizeObs: NSKeyValueObservation?
@@ -1930,7 +1934,7 @@ final class HGPlayerLayerView: UIView {
         guard reported != r else { return }
         reported = r
         HGTrace.log("layer ready=\(r) gravity=\(playerLayer.videoGravity == .resizeAspectFill ? "FILL" : "FIT") bounds=\(Int(bounds.width))x\(Int(bounds.height))")
-        if r, !readyTag.isEmpty { DispatchQueue.main.async { HGVideoOutputTap.shared.frameShown(readyTag) } }
+        if r, !self.readyTag.isEmpty { let tag = self.readyTag; DispatchQueue.main.async { HGVideoOutputTap.shared.frameShown(tag) } }
         onReadyForDisplay?(r)
     }
 
