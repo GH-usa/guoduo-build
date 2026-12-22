@@ -1657,7 +1657,12 @@ struct HGVideoLayer: UIViewRepresentable {
         return v
     }
     func updateUIView(_ v: HGPlayerLayerView, context: Context) {
-        if v.playerLayer.player !== player, UIApplication.shared.applicationState != .background { v.playerLayer.player = player; v.watchItem() }
+        // 只在页面切换时动看门狗，避免每次 SwiftUI 刷新都重建 Timer
+        if v.watchingCurrent != isCurrent {
+            v.watchingCurrent = isCurrent
+            if isCurrent { v.startStaleWatch() } else { v.stopStaleWatch() }
+        }
+        if v.playerLayer.player !== player, UIApplication.shared.applicationState != .background { v.playerLayer.player = player; v.watchItem(); if isCurrent { v.startStaleWatch() } }
         v.container = container
         v.fillWidth = fillWidth
         v.onReadyForDisplay = onReadyForDisplay
@@ -1710,8 +1715,84 @@ final class HGPlayerLayerView: UIView {
         ]
     }
     required init?(coder: NSCoder) { fatalError() }
-    deinit { bgObs.forEach(NotificationCenter.default.removeObserver) }
+    deinit {
+        bgObs.forEach(NotificationCenter.default.removeObserver)
+        staleTimer?.invalidate()
+    }
     override func layoutSubviews() { super.layoutSubviews(); applyGravity() }
+
+    // MARK: 有帧但不出画面（2.0 修：播到中途画面变黑、进度条还在走）
+    //
+    // iOS 17 实测：音频时间正常前进，而画面层一直报 isReadyForDisplay = true，
+    // 实际输出却是黑帧（解码器轨道切换 / 关键帧被跳过之后不会自己恢复）。
+    // AVFoundation 不会为「在放但不出画」给任何回调，只能自己盯：每 0.5s 看播放器给的那一帧有没有换。
+    private var watchingCurrent = false
+    private var lastSampleTime: Double = -1
+    private var staleTimer: Timer?
+    private var staleTicks = 0
+    private var rearmTicks = 0
+    private var itemWatch: NSKeyValueObservation?
+
+    func startStaleWatch() {
+        stopStaleWatch()
+        observeItemStatus()
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.staleTick() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        staleTimer = t
+    }
+
+    func stopStaleWatch() {
+        staleTimer?.invalidate()
+        staleTimer = nil
+        itemWatch?.invalidate()
+        itemWatch = nil
+    }
+
+    private func observeItemStatus() {
+        itemWatch?.invalidate()
+        itemWatch = nil
+        guard let item = playerLayer.player?.currentItem else { return }
+        itemWatch = item.observe(\.status, options: [.initial, .new]) { [weak self] it, _ in
+            MainActor.assumeIsolated {
+                guard it.status == .failed else { return }
+                let e = it.error?.localizedDescription ?? "?"
+                HGTrace.log("item failed: \(e)")
+                NotificationCenter.default.post(name: .hgSurfaceStalled, object: nil, userInfo: ["pos": -1.0, "reason": e])
+            }
+        }
+    }
+
+    private func staleTick() {
+        guard let p = playerLayer.player, let item = p.currentItem,
+              p.timeControlStatus == .playing, item.status == .readyToPlay,
+              let buf = item.videoOutputSample() else { staleTicks = 0; return }
+        let t = buf.presentationTimeStamp.seconds
+        if abs(t - lastSampleTime) > 0.001 {
+            lastSampleTime = t
+            staleTicks = 0
+            rearmTicks = 0
+            return
+        }
+        // 帧号不动：只有音频明显跑在前面才算真卡帧（正常暂停/等缓冲不处理）
+        let audio = p.currentTime().seconds
+        guard audio.isFinite, audio > 0, abs(audio - t) > 2.0 else { staleTicks = 0; return }
+        staleTicks += 1
+        guard staleTicks == 6 else { return }   // 连续 3 秒
+        staleTicks = 0
+        HGTrace.log("layer 画面卡住 audio=\(String(format: "%.1f", audio)) frame=\(String(format: "%.1f", t))")
+        rearmTicks += 1
+        if rearmTicks <= 2 {
+            rearmNow(p)
+            // 重新装载可能换了 playerItem，重挂失败监听
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.observeItemStatus() }
+        } else {
+            rearmTicks = 0
+            HGTrace.log("layer 重解 2 次仍卡住 → 重新装载当前集")
+            NotificationCenter.default.post(name: .hgSurfaceStalled, object: nil, userInfo: ["pos": audio])
+        }
+    }
     override func didMoveToWindow() {
         super.didMoveToWindow()
         // 铰链状态是异步报上来的：开合之后重新判一次要不要靠左
@@ -1734,6 +1815,7 @@ final class HGPlayerLayerView: UIView {
 
     /// 画面层换了播放器 / 播放器换了 item：重新盯 presentationSize
     func watchItem() {
+        observeItemStatus()
         itemObs = playerLayer.player?.observe(\.currentItem, options: [.initial, .new]) { [weak self] p, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -1777,7 +1859,7 @@ final class HGPlayerLayerView: UIView {
         applyGravity()
         HGTrace.log("layer 回前台重挂 paused=\(paused) at=\(String(format: "%.1f", now.isValid ? now.seconds : -1))")
         if now.isValid, now.seconds.isFinite {
-            p.seek(to: now, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+            p.seek(to: now, toleranceBefore: .positiveInfinity, toleranceAfter: .positiveInfinity) { [weak self] _ in
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.arming = false
