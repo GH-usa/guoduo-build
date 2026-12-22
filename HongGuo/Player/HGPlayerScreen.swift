@@ -606,6 +606,17 @@ struct HGPlayerScreen: View {
     @ViewBuilder
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         let displayReady: Bool = session.isDisplayReady(i)
+        let layer: HGPlayerLayerView? = HGPlayerLayerView.views.object(forKey: session.player)
+        /// 转圈条件（mod31）：三层判据，任一成立就转
+        /// 1) AVPlayer 在等数据（reasonForWaitingToPlay）
+        /// 2) 画面层已就绪但还没有可见帧 —— 等待状态在 iOS 17 上常常是 nil
+        /// 3) 刚触发过重挂（recoveringSince 3 秒内）—— 给用户「在救」的反馈
+        func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
+            if p.reasonForWaitingToPlay != nil { return true }
+            if !displayReady { return true }
+            if let lt = layer, lt.recoveringSince > 0, CACurrentMediaTime() - lt.recoveringSince < 3 { return true }
+            return false
+        }
         ZStack {
             Color.black
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
@@ -706,7 +717,7 @@ struct HGPlayerScreen: View {
             }
         }
         .overlay {
-            if i == session.index, session.player.reasonForWaitingToPlay != nil, displayReady {
+            if i == session.index, needsSpinner(displayReady: displayReady, p: session.player) {
                 ProgressView().tint(.white).scaleEffect(1.3)
                     .padding(11)
                     .background(Circle().fill(Color.black.opacity(0.34)))
@@ -1688,6 +1699,8 @@ struct HGVideoLayer: UIViewRepresentable {
         guard let v = views.object(forKey: player) else { return (0, "无层") }
         var parts: [String] = []
         if !v.mountedInWindow { parts.append("未挂窗口") }
+        parts.append("试\(v.recoveryTries)")
+        if v.recoveringSince > 0 { parts.append("救\(String(format: "%.0f", CACurrentMediaTime() - v.recoveringSince))s") }
         if v.playerLayer.player !== player { parts.append("player不对") }
         if !v.stallReason.isEmpty { parts.append(v.stallReason) }
         // 把「挂载/显示/采样」三个状态一次说清，省得再来回猜
@@ -1828,6 +1841,12 @@ final class HGPlayerLayerView: UIView {
 
     private var lastSeekStamp: CFTimeInterval = 0
     private var lastPositionObserved: Double = -999
+    /// 因「一直是 0x0 / 从没被 ramp 起来」而重挂画面层的次数
+    private var recoveryTries = 0
+    /// 最近一次重挂的时刻（这段时间内让等待状态显示转圈）
+    private var recoveringSince: CFTimeInterval = 0
+    /// 观测到「piece 已在播放但画面层 notReady」的时刻（只用于诊断）
+    private(set) var notReadySince: CFTimeInterval = 0
     /// 这个 item 到目前为止有没有真出过一帧（出过 = 只是暂时卡/seek，没出过 = 解码管线没起）
     private var everSawFrame = false
     /// 「从没出过帧」连续计数（1 tick = 0.5 秒）
@@ -1887,6 +1906,29 @@ final class HGPlayerLayerView: UIView {
         // item.currentTime() 当采样时间点（播放卡住时它也在走），于是明明挂着也报无output。
         // 现在先查 attach，再查采样。
         guard p.timeControlStatus == .playing, item.status == .readyToPlay else { staleTicks = 0; return }
+        // ★ mod31：真正的「有声无画」是画面层 notReadyForDisplay 且尺寸 0x0（此时采样也永远取不到），
+        // 而 audio 早已跑起来 —— 这与「解码器没出帧」是两件事，采样计数那条路根本发现不了。
+        // 这里单独判：piece 在播 + 没画面尺寸 + 没就绪 → 过 2.5s 重挂一次（REPLACE 重新 ramp），
+        // 最多 3 次，之后交给诊断小字，不再折腾。
+        let pszNow = playerLayer.player?.currentItem?.presentationSize ?? CGSize.zero
+        if !isReadyForDisplay, pszNow.width < 1 || pszNow.height < 1, !isSeekingRecently {
+            if notReadySince == 0 { notReadySince = CACurrentMediaTime() }
+            let psz = pszNow
+            let stuck = CACurrentMediaTime() - notReadySince
+            stallReason = "层未就绪\(String(format: "%.1f", stuck))s 尺寸\(Int(psz.width))x\(Int(psz.height))"
+            if stuck > 2.5, recoveryTries < 3 {
+                recoveryTries += 1
+                recoveringSince = CACurrentMediaTime()
+                notReadySince = 0
+                staleTicks = 0
+                HGTrace.log("层 2.5s 未就绪(0x0) → 重挂第\(recoveryTries)次")
+                rearmNow()
+                return
+            }
+            staleTicks = 0
+            return
+        }
+        notReadySince = 0
         guard HGVideoOutputTap.shared.isAttached(item) else {
             noOutputTicks += 1
             staleTicks = 0
