@@ -63,6 +63,8 @@ struct HGPlayerScreen: View {
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
     @AppStorage("hg.fillWidth") private var fillWidth = true
     @AppStorage(DYVideoAmbient.key) private var ambientLevel = DYVideoAmbient.defaultLevel
+    /// 遮罩兜底：首帧海报压在画面层上时，起播 2 秒后无条件掀开（防止陈旧的「显示就绪」标志把画面糊死）
+    @State private var coverGrace = true
     /// 环境光：本剧封面做的静止模糊图
     @State private var coverArt: UIImage?
     /// 极简模式（DouDuo 同款）：不显示菜单栏和标题，只留右下一颗带进度外圈的返回圆键；
@@ -573,7 +575,11 @@ struct HGPlayerScreen: View {
             }
             .onChange(of: session.index) { _, i in if page != i { withAnimation(.easeInOut(duration: 0.3)) { page = i } } }
             // scrollPosition 的初值对 LazyVStack 不生效：首帧后显式滚到起始集
-            .onAppear { proxy.scrollTo(session.index, anchor: .top); page = session.index }
+            .onAppear {
+                proxy.scrollTo(session.index, anchor: .top); page = session.index
+                HGVideoOutputTap.onFrameShown = { vid in session.markFrameShown(vid) }
+            }
+            .onDisappear { HGVideoOutputTap.onFrameShown = nil }
             .task(id: session.series.cover) {
                 // 环境光：封面模糊一次，静止铺底
                 coverArt = DYCoverArt.cached(session.series.coverURL)
@@ -613,7 +619,7 @@ struct HGPlayerScreen: View {
                         .accessibilityIdentifier(i == session.index ? "hg.player.ambient" : "hg.player.ambient.side")
                 }
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
-                             isCurrent: i == session.index,
+                             isCurrent: i == session.index, readyTag: ep.vid,
                              onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) },
                              onShift: { dx in if leftShift[ep.vid] != dx { leftShift[ep.vid] = dx } })
                     .offset(x: leftShift[ep.vid] ?? 0)
@@ -626,9 +632,21 @@ struct HGPlayerScreen: View {
                     .overlay { posterView(poster, size: size).allowsHitTesting(false) }
             }
             // 画面层还没出第一帧：盖首帧海报（有的话），没有就模糊封面
-            if !session.isDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil {
+            // 兜底：首帧海报已经在底下、且当前集在播时，最多让这层遮罩存在 2 秒就撤走，
+            // 免得某个陈旧的「显示就绪」标志，或画面层重新挂载后一直不上报 ready，把画面永远糊住（有声无画）。
+            if !session.isDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil || i == session.index {
                 if let poster = session.posters[ep.vid] {
-                    posterView(poster, size: size).allowsHitTesting(false)
+                    if i == session.index, !session.paused {
+                        posterView(poster, size: size)
+                            .opacity(coverGrace ? 1 : 0)
+                            .onAppear {
+                                coverGrace = false
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { coverGrace = true }
+                            }
+                            .allowsHitTesting(false)
+                    } else {
+                        posterView(poster, size: size).allowsHitTesting(false)
+                    }
                 } else {
                     HGCover(url: session.series.coverURL).blur(radius: 18).opacity(0.35).allowsHitTesting(false)
                     if i != session.index {
@@ -1679,7 +1697,9 @@ final class HGPlayerLayerView: UIView {
     private var shift: CGFloat = 0
     var container: CGSize = .zero
     weak var pip: DYPictureInPicture?
-    var onReadyForDisplay: ((Bool) -> Void)? { didSet { onReadyForDisplay?(playerLayer.isReadyForDisplay && resolved) } }
+    var onReadyForDisplay: ((Bool) -> Void)? { didSet { let ok = playerLayer.isReadyForDisplay && resolved; onReadyForDisplay?(ok) } }
+    /// 这块画面层挂的是哪一集：解出画面时用它把「显示就绪」标在该集上（不依赖上报的时序）
+    var readyTag: String = ""
     private var readyObs: NSKeyValueObservation?
     private var sizeObs: NSKeyValueObservation?
     private var detached: AVPlayer?
@@ -1893,6 +1913,7 @@ final class HGPlayerLayerView: UIView {
         guard reported != r else { return }
         reported = r
         HGTrace.log("layer ready=\(r) gravity=\(playerLayer.videoGravity == .resizeAspectFill ? "FILL" : "FIT") bounds=\(Int(bounds.width))x\(Int(bounds.height))")
+        if r, !readyTag.isEmpty { DispatchQueue.main.async { HGVideoOutputTap.shared.frameShown(readyTag) } }
         onReadyForDisplay?(r)
     }
 

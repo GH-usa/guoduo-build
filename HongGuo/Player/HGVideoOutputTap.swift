@@ -6,6 +6,12 @@ import AVFoundation
 final class HGVideoOutputTap: NSObject {
     static let shared = HGVideoOutputTap()
 
+    /// 画面层真正解出画面时回调（参数 = 该层挂的集 vid）。
+    /// 遮罩判断用的「显示就绪」以它为准：画面已经能看见了，就不该再被模糊封面盖住。
+    nonisolated(unsafe) static var onFrameShown: ((String) -> Void)?
+
+    func frameShown(_ vid: String) { Self.onFrameShown?(vid) }
+
     private final class Box {
         let output: AVPlayerItemVideoOutput
         weak var item: AVPlayerItem?

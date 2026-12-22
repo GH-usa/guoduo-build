@@ -246,6 +246,17 @@ final class HGPlaybackSession {
         }
         else if readyPlayers.contains(id) { readyPlayers.remove(id) }
     }
+
+    /// 画面层真解出画面（不是「ready 上报刚好变化」）→ 直接把该集的播放器标成显示就绪。
+    /// 这是遮罩的唯一真相：画面已经能看见了，就不该再被首帧海报 / 模糊封面盖住。
+    /// 之前只靠 setDisplayReady 的上报变化，layer 重新出帧而上报值没变化时标志会一直停在 false，
+    /// 整屏模糊封面把画面糊死（有声无画几十秒），这里补上直接写入口。
+    func markFrameShown(_ vid: String) {
+        guard let i = episodes.firstIndex(where: { $0.vid == vid }), let s = slot(for: i) else { return }
+        let wasReady = displayReady
+        setDisplayReady(true, for: s.player)
+        if !wasReady && i == index { HGTrace.log("frameShown #\(i) vid=\(vid) → displayReady") }
+    }
     /// 后面几集的首帧（vid → 图）：滑动途中相邻页直接显示真画面，转正后第一帧解出来之前也先盖着它
     private(set) var posters: [String: UIImage] = [:]
     /// 首帧海报做的环境光（和实时环境光同一套处理）：滑过来那一页先用它，衔接不黑边、不跳色
