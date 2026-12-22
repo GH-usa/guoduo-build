@@ -305,7 +305,7 @@ final class HGPlaybackSession {
         }
         watchAwake()
         attachObservers()
-        armSurfaceRepair()
+        // armSurfaceRepair()  // mod29：整条 item 重装会把画面顶回封面，先停掉
     }
     private var bgObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
