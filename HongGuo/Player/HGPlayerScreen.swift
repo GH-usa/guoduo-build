@@ -605,7 +605,7 @@ struct HGPlayerScreen: View {
 
     @ViewBuilder
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
-        let displayReady: Bool = session.sampledReady(i)
+        let displayReady: Bool = session.isDisplayReady(i)
         ZStack {
             Color.black
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
