@@ -621,8 +621,8 @@ struct HGPlayerScreen: View {
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
                              isCurrent: i == session.index,
                              onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) },
-                             readyTag: ep.vid,
-                             onShift: { dx in if leftShift[ep.vid] != dx { leftShift[ep.vid] = dx } })
+                             onShift: { dx in if leftShift[ep.vid] != dx { leftShift[ep.vid] = dx } },
+                             readyTag: ep.vid)
                     .offset(x: leftShift[ep.vid] ?? 0)
                     .clipped()
             } else if let poster = session.posters[ep.vid], ambientLevel > 0, let seed = coverArt ?? session.ambientSeeds[ep.vid] {
