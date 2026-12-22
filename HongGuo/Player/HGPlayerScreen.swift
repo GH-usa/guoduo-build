@@ -1760,6 +1760,15 @@ final class HGPlayerLayerView: UIView {
     private var rearmTicks = 0
     private var itemWatch: NSKeyValueObservation?
 
+    private var lastSeekStamp: CFTimeInterval = 0
+    private var lastPositionObserved: Double = -999
+    private var seekObs: NSObjectProtocol?
+    private var isSeekingRecently: Bool {
+        // 拖动/切换集后 3 秒内都不判卡帧（AVPlayer 在 seek 期间不出新帧是正常的）
+        CACurrentMediaTime() - lastSeekStamp < 3.0
+    }
+    func notePlayerSeek() { lastSeekStamp = CACurrentMediaTime(); staleTicks = 0; lastSampleTime = -2 }
+
     func startStaleWatch() {
         stopStaleWatch()
         observeItemStatus()
@@ -1795,6 +1804,14 @@ final class HGPlayerLayerView: UIView {
         guard let p = playerLayer.player, let item = p.currentItem,
               p.timeControlStatus == .playing, item.status == .readyToPlay,
               let buf = item.videoOutputSample else { staleTicks = 0; return }
+        // 正在 seek / 拖进度：出帧时间会先停在旧位置甚至暂时没帧，这段的「不等」全部不算卡帧。
+        // 否则一次跳十几个关键帧的拖动会被判成黑帧 → 重解/重装 → 进度被丢回封面对应的位置。
+        let nowT = p.currentTime().seconds
+        if !nowT.isNaN, nowT.isFinite, abs(nowT - lastPositionObserved) > 1.2 { notePlayerSeek(); lastPositionObserved = nowT; return }
+        if !nowT.isNaN, nowT.isFinite { lastPositionObserved = nowT }
+        if isSeekingRecently {
+            staleTicks = 0; lastSampleTime = -2; return
+        }
         let t = buf.seconds
         if abs(t - lastSampleTime) > 0.001 {
             lastSampleTime = t
