@@ -192,6 +192,15 @@ final class HGPlaybackSession {
     var status: String?
     var failed: String?
     var isPlaying = false
+    /// 诊断用：这一段看到过的最小缓存比例（0 = 没量到）
+    var minBufferPct = 0
+    /// 诊断用：小时的加载/卡顿原因，给录屏里那行小字用
+    var diagStateText: String {
+        if failed != nil { return "失败" }
+        if status != nil { return "状态中" }
+        if isPlaying { return (minBufferPct > 0 && minBufferPct < 100) ? "等数据 \(minBufferPct)%" : "播放中" }
+        return "停着"
+    }
     /// 用户自己点了暂停（切集途中播放器短暂停着不算）：暂停键 / 极简模式的标题只看这个，滑动时不会闪出来
     private(set) var userPaused = false
     var position: Double = 0
