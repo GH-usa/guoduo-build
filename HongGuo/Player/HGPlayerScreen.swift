@@ -619,8 +619,9 @@ struct HGPlayerScreen: View {
                         .accessibilityIdentifier(i == session.index ? "hg.player.ambient" : "hg.player.ambient.side")
                 }
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
-                             isCurrent: i == session.index, readyTag: ep.vid,
+                             isCurrent: i == session.index,
                              onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) },
+                             readyTag: ep.vid,
                              onShift: { dx in if leftShift[ep.vid] != dx { leftShift[ep.vid] = dx } })
                     .offset(x: leftShift[ep.vid] ?? 0)
                     .clipped()
