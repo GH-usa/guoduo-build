@@ -894,6 +894,7 @@ final class HGPlaybackSession {
             }
         }
         watchStall(item)
+        _ = HGVideoOutputTap.shared.attach(item)   // 画面层靠它判断是否还在出新帧
         if player.currentItem !== item { player.replaceCurrentItem(with: item) }
         switchArmed = !suspended   // 预热的（挂起）等转正时再计时
         let gen = AVAssetImageGenerator(asset: item.asset)
@@ -1059,7 +1060,7 @@ final class HGPlaybackSession {
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(effectiveRate) : 0,
         ]
         if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
-        MPNowPlayingInfoCenter.default().nowplayingInfo = info
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
     // MARK: 画面卡死恢复（2.0 修）

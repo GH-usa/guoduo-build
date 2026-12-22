@@ -10,3 +10,14 @@ import Foundation
 extension Notification.Name {
     static let hgSurfaceStalled = Notification.Name("hg.surface.stalled")
 }
+
+/// HGTrace：只在 DEBUG 或用户开了诊断开关时打日志
+enum HGTrace {
+    static func log(_ s: String) {
+        #if DEBUG
+        print("[hg] \(s)")
+        #else
+        _ = s
+        #endif
+    }
+}

@@ -1726,7 +1726,14 @@ final class HGPlayerLayerView: UIView {
     // iOS 17 实测：音频时间正常前进，而画面层一直报 isReadyForDisplay = true，
     // 实际输出却是黑帧（解码器轨道切换 / 关键帧被跳过之后不会自己恢复）。
     // AVFoundation 不会为「在放但不出画」给任何回调，只能自己盯：每 0.5s 看播放器给的那一帧有没有换。
-    private var watchingCurrent = false
+    var watchingCurrent = false
+
+    /// 这个 item 最新的出帧时间（秒）；没新帧返回 nil。给 staleTick 判断「黑帧卡住」用
+    func latestSampleSeconds(_ item: AVPlayerItem?) -> Double? {
+        guard let item else { return nil }
+        return HGVideoOutputTap.shared.sampleTime(of: item)
+    }
+
     private var lastSampleTime: Double = -1
     private var staleTimer: Timer?
     private var staleTicks = 0
@@ -1767,7 +1774,7 @@ final class HGPlayerLayerView: UIView {
     private func staleTick() {
         guard let p = playerLayer.player, let item = p.currentItem,
               p.timeControlStatus == .playing, item.status == .readyToPlay,
-              let buf = item.videoOutputSample() else { staleTicks = 0; return }
+              let buf = item.videoOutputSample else { staleTicks = 0; return }
         let t = buf.presentationTimeStamp.seconds
         if abs(t - lastSampleTime) > 0.001 {
             lastSampleTime = t
