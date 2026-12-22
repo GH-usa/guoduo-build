@@ -637,7 +637,7 @@ struct HGPlayerScreen: View {
             // 免得某个陈旧的「显示就绪」标志，或画面层重新挂载后一直不上报 ready，把画面永远糊住（有声无画）。
             if !session.isDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil || i == session.index {
                 if let poster = session.posters[ep.vid] {
-                    if i == session.index, !session.paused {
+                    if i == session.index, !pausedByUser {
                         posterView(poster, size: size)
                             .opacity(coverGrace ? 1 : 0)
                             .onAppear {
