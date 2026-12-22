@@ -635,7 +635,7 @@ struct HGPlayerScreen: View {
             // 画面层还没出第一帧：盖首帧海报（有的话），没有就模糊封面
             // 兜底：首帧海报已经在底下、且当前集在播时，最多让这层遮罩存在 2 秒就撤走，
             // 免得某个陈旧的「显示就绪」标志，或画面层重新挂载后一直不上报 ready，把画面永远糊住（有声无画）。
-            if !session.isDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil || i == session.index {
+            if !pageDisplayReady(i), session.slot(for: i) != nil || session.posters[ep.vid] == nil || i == session.index {
                 if let poster = session.posters[ep.vid] {
                     if i == session.index, !pausedByUser {
                         posterView(poster, size: size)
@@ -702,6 +702,14 @@ struct HGPlayerScreen: View {
                 if seeking && !consoleShown { seekOverlay }
                 statusOverlay
                 if feed == nil { chromeLayer(ep) }   // 横屏评论从右滑出时，视频缩到左边，菜单栏仍贴视频右侧
+            }
+        }
+        .overlay {
+            if i == session.index, session.player.reasonForWaitingToPlay != nil, pageDisplayReady(i) {
+                ProgressView().tint(.white).scaleEffect(1.3)
+                    .padding(11)
+                    .background(Circle().fill(Color.black.opacity(0.34)))
+                    .allowsHitTesting(false)
             }
         }
         .clipped()
