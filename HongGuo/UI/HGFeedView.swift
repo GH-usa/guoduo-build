@@ -526,13 +526,16 @@ struct HGFeedView: View {
             .clipped()
             .allowsHitTesting(false)
         } else {
-            // 相邻页：封面占位（片子已经在本地，滑到就开播）
-            ZStack {
-                HGCover(url: item.series.coverURL).blur(radius: 18).opacity(0.4)
-                Text(item.series.series_title).font(.headline).foregroundStyle(.white.opacity(0.85))
-            }
-            .clipped()
-            .allowsHitTesting(false)
+            // 相邻页：只留一层压暗的模糊底，不打剧名——滑动时突然蹦出一张"剧名海报"很跳
+            Color.black
+                .overlay(
+                    HGCover(url: item.series.coverURL)
+                        .blur(radius: 28)
+                        .opacity(0.28)
+                        .allowsHitTesting(false)
+                )
+                .clipped()
+                .allowsHitTesting(false)
         }
     }
 

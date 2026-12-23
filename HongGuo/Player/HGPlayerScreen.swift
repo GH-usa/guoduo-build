@@ -684,7 +684,9 @@ struct HGPlayerScreen: View {
                         posterView(poster, size: size).allowsHitTesting(false)
                     }
                 } else {
-                    HGCover(url: session.series.coverURL).blur(radius: 18).opacity(0.35).allowsHitTesting(false)
+                    // 没有首帧海报时，宁可黑屏也别盖 blur 封面——封面图上印着剧名/宣传语，
+                    // 切换瞬间闪一下就像插了一条广告（mod34 之后仍能看到）。
+                    Color.black.opacity(0.92).allowsHitTesting(false)
                     if i != session.index {
                         Text("第 \(ep.number) 集").font(.headline).foregroundStyle(.white.opacity(0.7))
                     }
