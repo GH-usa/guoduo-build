@@ -52,6 +52,8 @@ struct HGPlayerScreen: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var session: HGPlaybackSession
     @State private var page: Int?
+    /// 程序化对齐（转屏/回前台/首帧）期间屏蔽落页探针，避免把过渡位置当成用户翻页
+    @State private var pagerProbeHoldUntil = Date.distantPast
     @State private var library = HGLibrary.shared
 
     @AppStorage("hg.danmaku.on") private var danmakuOn = true
@@ -523,6 +525,12 @@ struct HGPlayerScreen: View {
                 }
                 .scrollTargetLayout()
                 .hgDisableScrollToTop()   // 点屏幕顶部不再跳回第 1 集
+                .background {
+                    // iOS 17：.scrollPosition(id:) 向上回滚时常常不回写，落页以真实偏移为准
+                    HGPageOffsetProbe(pageHeight: geo.size.height, pageCount: session.episodes.count) { idx in
+                        settlePager(idx)
+                    }
+                }
             }
             // 按页对齐（不是按视口高度整倍数翻）：页高和视口差零点几点时，翻多集也不会越积越偏
             .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
@@ -550,6 +558,7 @@ struct HGPlayerScreen: View {
                 // 刚转屏：页高变了，滚动位置会落到别的页上，不是用户翻页——滚回当前集，不切
                 if Date() < resizeGuard {
                     HGTrace.log("转屏中 page \(p) ≠ ep\(session.index + 1)，滚回去不切集")
+                    holdPagerProbe(0.6)
                     proxy.scrollTo(session.index, anchor: .top); page = session.index; return
                 }
                 session.go(to: p)
@@ -557,6 +566,7 @@ struct HGPlayerScreen: View {
             .onChange(of: geo.size) { _, s in
                 resizeGuard = Date().addingTimeInterval(0.8)
                 HGTrace.log("pager 尺寸变了 \(Int(s.width))x\(Int(s.height))，停在 ep\(session.index + 1)")
+                holdPagerProbe(1.0)
                 proxy.scrollTo(session.index, anchor: .top); page = session.index
                 // 尺寸来回变（切后台系统截快照）时 LazyVStack 还按旧页高排着，上面那次会差「集数×页高差」；
                 // 等新页高排完再对齐一次，否则当前集被挤出视口，只剩透明的邻页，整屏黑、菜单也点不到
@@ -570,12 +580,14 @@ struct HGPlayerScreen: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active, !pagerMoving else { return }
                 resizeGuard = Date().addingTimeInterval(0.8)
+                holdPagerProbe(0.9)
                 proxy.scrollTo(session.index, anchor: .top); page = session.index
                 HGTrace.log("pager 回前台对齐 ep\(session.index + 1)")
             }
             .onChange(of: session.index) { _, i in if page != i { withAnimation(.easeInOut(duration: 0.3)) { page = i } } }
             // scrollPosition 的初值对 LazyVStack 不生效：首帧后显式滚到起始集
             .onAppear {
+                holdPagerProbe(0.8)
                 proxy.scrollTo(session.index, anchor: .top); page = session.index
                 HGVideoOutputTap.onFrameShown = { vid in session.markFrameShown(vid) }
             }
@@ -598,6 +610,25 @@ struct HGPlayerScreen: View {
             }
             #endif
           }
+        }
+    }
+
+    /// 转屏/回前台/首帧这类代码对齐时，先压住探针一会儿，免得把过渡位置当成用户落页
+    private func holdPagerProbe(_ seconds: Double) {
+        let until = Date().addingTimeInterval(seconds)
+        if until > pagerProbeHoldUntil { pagerProbeHoldUntil = until }
+    }
+
+    /// 分页停稳后的真实页号（手指松开 + 惯性结束才上报）：
+    /// iOS 17 的 scrollPosition 向上回滚不更新，会停在旧集 → 该页 opacity 0，全屏黑只剩声音。
+    private func settlePager(_ idx: Int) {
+        guard Date() >= pagerProbeHoldUntil, Date() >= resizeGuard, session.episodes.indices.contains(idx) else { return }
+        if page != idx {
+            page = idx                 // 走原有的 onChange 切集
+            HGTrace.log("pager 落页 ep\(idx + 1)（scrollPosition 没跟上，补写）")
+        } else if session.index != idx {
+            session.go(to: idx)
+            HGTrace.log("pager 落页 ep\(idx + 1)（page 相同但会话没跟上，补切集）")
         }
     }
 
@@ -1691,8 +1722,10 @@ struct HGVideoLayer: UIViewRepresentable {
     /// 这块画面层挂的是哪一集：解出画面时用它把「显示就绪」标在该集上（不依赖上报的时序）
     var readyTag: String = ""
     /// 同一个 AVPlayer 复用同一块画面层：推荐页预热的下一部转正时，页面从「预热画面」换成完整播放页，
-    /// 新建 AVPlayerLayer 会让解码管线重建（真机：起播 1.5 秒、播 1 秒跳回开头）。挪同一个 view 过去就不重建
-    fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
+    /// 新建 AVPlayerLayer 会让解码管线重建（真机：起播 1.5 秒、播 1 秒跳回开头）。挪同一个 view 过去就不重建。
+    /// 这里用 weakToStrong：页拆掉后图层仍跟着 player 活着，回滚重挂时拿回的是同一块 layer，
+    /// 而不是给旧 player 新建一块（iOS 17 真机上「有声音没画面」多半就是新建那块一直不出帧）。
+    fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToStrongObjects()
 
     /// 诊断：给页面上那行小字看 —— 这个 player 身上的层挂好了没 / 有没有出新帧 / 卡在哪
     static func diagnosis(_ player: AVPlayer) -> (frames: Int, text: String) {
@@ -1720,6 +1753,7 @@ struct HGVideoLayer: UIViewRepresentable {
     func makeUIView(context: Context) -> HGPlayerLayerView {
         if let v = Self.views.object(forKey: player) {
             v.removeFromSuperview()
+            if v.playerLayer.player !== player { v.playerLayer.player = player; v.watchItem() }
             v.container = container
             v.fillWidth = fillWidth
             v.onReadyForDisplay = onReadyForDisplay

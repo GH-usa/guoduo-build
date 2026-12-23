@@ -329,7 +329,12 @@ enum HGFeedPosture {
 
 struct HGFeedView: View {
     @State private var model = HGFeedModel.shared
+    /// 真正在播的那一页（会话页）。iOS 17 上 scrollPosition 向上回滚不可靠，
+    /// 页号一律以 HGPageOffsetProbe 落页判定为准，再回写 scrollID。
     @State private var current: String?
+    /// 绑给 .scrollPosition 的页号：只负责「代码翻页」和不让 SwiftUI 把位置拽回去
+    @State private var scrollID: String?
+    @State private var programmaticScroll = false
     /// 当前一屏的播放会话（只有一个 AVPlayer 在跑）；下一部的第 1 集提前下好
     @State private var session: HGPlaybackSession?
     @State private var sessionID: String?
@@ -382,15 +387,22 @@ struct HGFeedView: View {
                         }
                         .scrollTargetLayout()
                         .hgDisableScrollToTop()   // 点屏幕顶部不再跳回第一部
+                        .background {
+                            // iOS 17：.scrollPosition(id:) 向上回滚时候不更新，页号以落页探针为准
+                            HGPageOffsetProbe(pageHeight: geo.height, pageCount: model.items.count) { idx in
+                                handlePagerIndex(idx)
+                            }
+                        }
                     }
                     .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: $current)
+                    .scrollPosition(id: $scrollID, anchor: .center)
 
                     .scrollIndicators(.hidden)
                     .refreshable {
                         session?.stop(); session = nil; sessionID = nil
                         warm?.stop(); warm = nil; warmID = nil
-                        model.reshuffle(); current = model.items.first?.id
+                        model.reshuffle()
+                        showPage(model.items.first?.id, animated: false)
                     }
                     .accessibilityIdentifier("hg.feed")
                 }
@@ -412,7 +424,7 @@ struct HGFeedView: View {
                             guard id != model.channel else { return }
                             session?.stop(); session = nil; sessionID = nil
                             warm?.stop(); warm = nil; warmID = nil
-                            current = nil
+                            showPage(nil, animated: false)
                             model.setChannel(id)
                         } label: {
                             Text(name).font(on ? .headline : .subheadline)
@@ -439,7 +451,7 @@ struct HGFeedView: View {
           .ignoresSafeArea()
           .onChange(of: posture, initial: true) { _, want in
               model.setWant(landscape: want, keep: current)
-              if current == nil || !model.items.contains(where: { $0.id == current }) { current = model.items.first?.id }
+              if current == nil || !model.items.contains(where: { $0.id == current }) { showPage(model.items.first?.id, animated: false) }
           }
         }
         .ignoresSafeArea()
@@ -449,7 +461,7 @@ struct HGFeedView: View {
         .onChange(of: current) { _, id in focus(id) }
         .onChange(of: qualityRaw) { _, _ in warm?.stop(); warm = nil; warmID = nil }
         // 列表从空到有（切到还没备好的那种画幅、等它下完）：落到第一部
-        .onChange(of: model.items.first?.id) { _, first in if current == nil { current = first } }
+        .onChange(of: model.items.first?.id) { _, first in if current == nil { showPage(first, animated: false) } }
         // 开播 3 秒算看过：下次启动不再推荐同一集
         // （读进度放在小视图里：推荐页 body 不跟着每 0.25 秒重算）
         .background {
@@ -573,12 +585,33 @@ struct HGFeedView: View {
     private func advance(from id: String) {
         guard active, full == nil, detailSeries == nil, current == id, let idx = model.items.firstIndex(where: { $0.id == id }),
               let next = model.items[safe: idx + 1] else { return }
-        withAnimation(.easeInOut(duration: 0.35)) { current = next.id }
+        showPage(next.id, animated: true)
     }
 
     private func step(_ d: Int, from id: String) {
         guard let idx = model.items.firstIndex(where: { $0.id == id }), let t = model.items[safe: idx + d] else { return }
-        withAnimation(.easeInOut(duration: 0.35)) { current = t.id }
+        showPage(t.id, animated: true)
+    }
+
+    /// 程序化翻页（自动连播/前后切换）：会话页立刻改，滚动位置同步过去，
+    /// 期间不吃探针上报，避免和动画打架。
+    private func showPage(_ id: String?, animated: Bool) {
+        current = id
+        programmaticScroll = id != nil
+        if let id {
+            if animated { withAnimation(.easeInOut(duration: 0.35)) { scrollID = id } } else { scrollID = id }
+        } else {
+            scrollID = nil
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { programmaticScroll = false }
+    }
+
+    /// 手指停稳后由 UIScrollView 的偏移算出真实页号（iOS 17 scrollPosition 向上不回写）
+    private func handlePagerIndex(_ idx: Int) {
+        guard !programmaticScroll, model.items.indices.contains(idx) else { return }
+        let id = model.items[idx].id
+        if current != id { current = id }
+        if scrollID != id { scrollID = id }
     }
 
     private func openDetail() {

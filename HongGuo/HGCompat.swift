@@ -269,14 +269,20 @@ struct HGPageOffsetProbe: UIViewRepresentable {
         var onPage: ((Int) -> Void)?
         private weak var scroll: UIScrollView?
         private var observation: NSKeyValueObservation?
+        private var settleWork: DispatchWorkItem?
         private var last = -1
+        /// 上一拍读到的位置：连续两拍不动才算停稳，程序动画/回弹途中不认页
+        private var lastY: CGFloat = .nan
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window == nil {
                 observation = nil
+                settleWork?.cancel()
+                settleWork = nil
                 scroll = nil
                 last = -1
+                lastY = .nan
                 return
             }
             DispatchQueue.main.async { [weak self] in self?.bindSoon() }
@@ -287,6 +293,8 @@ struct HGPageOffsetProbe: UIViewRepresentable {
             if let sv = enclosingScroll() {
                 if scroll !== sv {
                     scroll = sv
+                    last = -1
+                    lastY = .nan
                     observation = sv.observe(\.contentOffset, options: [.initial, .new]) { [weak self] _, _ in
                         DispatchQueue.main.async { self?.evaluate() }
                     }
@@ -308,13 +316,33 @@ struct HGPageOffsetProbe: UIViewRepresentable {
             return nil
         }
 
+        private func scheduleSettle() {
+            let w = DispatchWorkItem { [weak self] in self?.evaluate() }
+            settleWork = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: w)
+        }
+
         private func evaluate() {
             guard let sv = scroll, pageHeight > 1, pageCount > 0 else { return }
+            // 还在拖/还在惯性滑：等停稳再认，否则飞页途中会把经过的每一页都当成落页
+            if sv.isDragging || sv.isDecelerating {
+                settleWork?.cancel()
+                scheduleSettle()
+                return
+            }
             let y = sv.contentOffset.y + sv.adjustedContentInset.top
+            // 连续两拍位置不动才算停稳：程序化动画、回弹过程中不认页
+            if lastY.isNaN || abs(y - lastY) > 0.5 {
+                lastY = y
+                settleWork?.cancel()
+                scheduleSettle()
+                return
+            }
+            lastY = y
             let frac = y / pageHeight
             let idx = Int(frac.rounded())
             // 页已经基本停稳（92% 以上）才认，避免过渡中来回跳
-            guard !sv.isDragging, abs(frac - CGFloat(idx)) <= 0.08 else { return }
+            guard abs(frac - CGFloat(idx)) <= 0.08 else { return }
             let clamped = min(max(idx, 0), pageCount - 1)
             guard clamped != last else { return }
             last = clamped
