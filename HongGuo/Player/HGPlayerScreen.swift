@@ -617,7 +617,7 @@ struct HGPlayerScreen: View {
             if let lt = layer, lt.recoveringSince > 0, CACurrentMediaTime() - lt.recoveringSince < 3 { return true }
             return false
         }
-        ZStack {
+        return ZStack {
             Color.black
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
             // 这一块不放在「是不是当前集」的分支里——切集时视图身份不变，滑动途中不拆不装、不重新淡入
