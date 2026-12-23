@@ -606,7 +606,7 @@ struct HGPlayerScreen: View {
     @ViewBuilder
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         let displayReady: Bool = session.isDisplayReady(i)
-        let layer: HGPlayerLayerView? = HGPlayerLayerView.views.object(forKey: session.player)
+        let layer: HGPlayerLayerView? = HGVideoLayer.views.object(forKey: session.player)
         /// 转圈条件（mod31）：三层判据，任一成立就转
         /// 1) AVPlayer 在等数据（reasonForWaitingToPlay）
         /// 2) 画面层已就绪但还没有可见帧 —— 等待状态在 iOS 17 上常常是 nil
@@ -1692,7 +1692,7 @@ struct HGVideoLayer: UIViewRepresentable {
     var readyTag: String = ""
     /// 同一个 AVPlayer 复用同一块画面层：推荐页预热的下一部转正时，页面从「预热画面」换成完整播放页，
     /// 新建 AVPlayerLayer 会让解码管线重建（真机：起播 1.5 秒、播 1 秒跳回开头）。挪同一个 view 过去就不重建
-    private static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
+    fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
 
     /// 诊断：给页面上那行小字看 —— 这个 player 身上的层挂好了没 / 有没有出新帧 / 卡在哪
     static func diagnosis(_ player: AVPlayer) -> (frames: Int, text: String) {
@@ -1842,9 +1842,9 @@ final class HGPlayerLayerView: UIView {
     private var lastSeekStamp: CFTimeInterval = 0
     private var lastPositionObserved: Double = -999
     /// 因「一直是 0x0 / 从没被 ramp 起来」而重挂画面层的次数
-    private var recoveryTries = 0
+    private(set) var recoveryTries = 0
     /// 最近一次重挂的时刻（这段时间内让等待状态显示转圈）
-    private var recoveringSince: CFTimeInterval = 0
+    private(set) var recoveringSince: CFTimeInterval = 0
     /// 观测到「piece 已在播放但画面层 notReady」的时刻（只用于诊断）
     private(set) var notReadySince: CFTimeInterval = 0
     /// 这个 item 到目前为止有没有真出过一帧（出过 = 只是暂时卡/seek，没出过 = 解码管线没起）
