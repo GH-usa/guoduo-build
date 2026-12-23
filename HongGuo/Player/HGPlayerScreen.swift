@@ -635,6 +635,7 @@ struct HGPlayerScreen: View {
     @ViewBuilder
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         let displayReady: Bool = session.isDisplayReady(i)
+            || ((session.slot(for: i)).map { HGVideoLayer.wasShown($0.player, tag: ep.vid) } ?? false)
         /// 转圈条件：AVPlayer 在等数据，或画面还没出第一帧
         func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
             p.reasonForWaitingToPlay != nil || !displayReady
@@ -1699,15 +1700,29 @@ struct HGVideoLayer: UIViewRepresentable {
     /// （每次翻页都新建一个）连带解码器全被图层表钉住，刷几十条就吃光内存。
     fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
 
+    /// 已经出过画的 (player, tag)。SwiftUI 在「预热页 → 播放页」之间搬运画面层，或者临时重建一块新层时，
+    /// isReadyForDisplay / presentationSize 会有一小段时间是 false，新层据此上报 false，播放页就会
+    /// 把模糊封面整个盖上来（切换瞬间闪一下剧名海报）。这里按 player+集记下「出过画」，
+    /// 新层直接继承，等真实状态跟上再更新。
+    fileprivate static let shown = NSMapTable<AVPlayer, NSString>.weakToStrongObjects()
+    fileprivate static func wasShown(_ p: AVPlayer, tag: String) -> Bool {
+        guard !tag.isEmpty, let s = shown.object(forKey: p) else { return false }
+        return (s as String) == tag
+    }
+    fileprivate static func markShown(_ p: AVPlayer, tag: String) {
+        guard !tag.isEmpty else { return }
+        shown.setObject(tag as NSString, forKey: p)
+    }
+
     func makeUIView(context: Context) -> HGPlayerLayerView {
         if let v = Self.views.object(forKey: player) {
             v.removeFromSuperview()
             if v.playerLayer.player !== player { v.playerLayer.player = player; v.watchItem() }
             v.container = container
             v.fillWidth = fillWidth
+            v.readyTag = readyTag
             v.onReadyForDisplay = onReadyForDisplay
             v.onShift = onShift
-            v.readyTag = readyTag
             return v
         }
         let v = HGPlayerLayerView()
@@ -1716,6 +1731,7 @@ struct HGVideoLayer: UIViewRepresentable {
         v.watchItem()
         v.container = container
         v.fillWidth = fillWidth
+        v.readyTag = readyTag
         v.onReadyForDisplay = onReadyForDisplay
         v.onShift = onShift
         v.pip = pip
@@ -1730,9 +1746,9 @@ struct HGVideoLayer: UIViewRepresentable {
         }
         v.container = container
         v.fillWidth = fillWidth
+        v.readyTag = readyTag
         v.onReadyForDisplay = onReadyForDisplay
         v.onShift = onShift
-        v.readyTag = readyTag
         if isCurrent { v.pip = pip; pip.prepareManual(layer: v.playerLayer) }
         v.applyGravity()
     }
@@ -1889,7 +1905,10 @@ final class HGPlayerLayerView: UIView {
         guard !arming else { return }   // 重挂后先把海报留住，等当前位置那一帧解出来
         let native = playerLayer.isReadyForDisplay && resolved
         let sized = resolved && (playerLayer.player?.currentItem?.status == .readyToPlay)
-        let r = native || sized
+        var r = native || sized
+        // 这个 player+集已经出过画：新挂/被搬动的层不做「未就绪」上报，避免顶回模糊封面
+        if !r, let p = playerLayer.player, HGVideoLayer.wasShown(p, tag: readyTag) { r = true }
+        if r, let p = playerLayer.player { HGVideoLayer.markShown(p, tag: readyTag) }
         guard reported != r else { return }
         reported = r
         onReadyForDisplay?(r)
