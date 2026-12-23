@@ -192,15 +192,6 @@ final class HGPlaybackSession {
     var status: String?
     var failed: String?
     var isPlaying = false
-    /// 诊断用：这一段看到过的最小缓存比例（0 = 没量到）
-    var minBufferPct = 0
-    /// 诊断用：小时的加载/卡顿原因，给录屏里那行小字用
-    var diagStateText: String {
-        if failed != nil { return "失败" }
-        if status != nil { return "状态中" }
-        if isPlaying { return (minBufferPct > 0 && minBufferPct < 100) ? "等数据 \(minBufferPct)%" : "播放中" }
-        return "停着"
-    }
     /// 用户自己点了暂停（切集途中播放器短暂停着不算）：暂停键 / 极简模式的标题只看这个，滑动时不会闪出来
     private(set) var userPaused = false
     var position: Double = 0
@@ -256,16 +247,6 @@ final class HGPlaybackSession {
         else if readyPlayers.contains(id) { readyPlayers.remove(id) }
     }
 
-    /// 画面层真解出画面（不是「ready 上报刚好变化」）→ 直接把该集的播放器标成显示就绪。
-    /// 这是遮罩的唯一真相：画面已经能看见了，就不该再被首帧海报 / 模糊封面盖住。
-    /// 之前只靠 setDisplayReady 的上报变化，layer 重新出帧而上报值没变化时标志会一直停在 false，
-    /// 整屏模糊封面把画面糊死（有声无画几十秒），这里补上直接写入口。
-    func markFrameShown(_ vid: String) {
-        guard let i = episodes.firstIndex(where: { $0.vid == vid }), let s = slot(for: i) else { return }
-        let wasReady = displayReady
-        setDisplayReady(true, for: s.player)
-        if !wasReady && i == index { HGTrace.log("frameShown #\(i) vid=\(vid) → displayReady") }
-    }
     /// 后面几集的首帧（vid → 图）：滑动途中相邻页直接显示真画面，转正后第一帧解出来之前也先盖着它
     private(set) var posters: [String: UIImage] = [:]
     /// 首帧海报做的环境光（和实时环境光同一套处理）：滑过来那一页先用它，衔接不黑边、不跳色
@@ -305,7 +286,6 @@ final class HGPlaybackSession {
         }
         watchAwake()
         attachObservers()
-        // armSurfaceRepair()  // mod29：整条 item 重装会把画面顶回封面，先停掉
     }
     private var bgObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
@@ -588,7 +568,6 @@ final class HGPlaybackSession {
         if let requestID { Self.live[requestID] = nil }
         HGTrace.log("player stop ep\(index + 1) pos=\(Int(position))")
         awakeObs?.invalidate(); awakeObs = nil
-        if let w = surfaceWatch { NotificationCenter.default.removeObserver(w); surfaceWatch = nil }
         HGScreenAwake.set(awakeKey, false)
         save(force: true)
         loadTask?.cancel(); danmakuTask?.cancel(); aheadTask?.cancel()
@@ -914,7 +893,6 @@ final class HGPlaybackSession {
             }
         }
         watchStall(item)
-        _ = HGVideoOutputTap.shared.attach(item)   // 画面层靠它判断是否还在出新帧
         if player.currentItem !== item { player.replaceCurrentItem(with: item) }
         switchArmed = !suspended   // 预热的（挂起）等转正时再计时
         let gen = AVAssetImageGenerator(asset: item.asset)
@@ -1083,33 +1061,4 @@ final class HGPlaybackSession {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
-    // MARK: 画面卡死恢复（2.0 修）
-    //
-    // HGPlayerLayerView 判定「音频在走、画面一直是黑帧」超过两轮 seek 也没救回来时，
-    // 或者 playerItem 直接报 .failed，会发 .hgSurfaceStalled。这里把当前这条 item
-    // 整条丢掉重装（保留进度），这是唯一能换掉解码器轨道的方式。
-    private var surfaceWatch: NSObjectProtocol?
-    private var surfaceRetries: [String: Int] = [:]
-
-    func armSurfaceRepair() {
-        guard surfaceWatch == nil else { return }
-        surfaceWatch = NotificationCenter.default.addObserver(forName: .hgSurfaceStalled, object: nil, queue: .main) { [weak self] n in
-            MainActor.assumeIsolated { self?.surfaceStalled(n.userInfo?["pos"] as? Double ?? -1) }
-        }
-    }
-
-    private func surfaceStalled(_ pos: Double) {
-        guard !suspended, player.timeControlStatus != .paused else { return }
-        let key = "\(series.series_id)|\(episode.number)"
-        let n = (surfaceRetries[key] ?? 0) + 1
-        surfaceRetries[key] = n
-        guard n <= 2 else {
-            HGTrace.log("resolve abort：同一集已修复 2 次，保持现状")
-            return
-        }
-        let at = pos > 0 ? pos : max(0, position)
-        HGTrace.log("resolve retry \(n) \(key) @\(String(format: "%.1f", at))")
-        // load() 会重新解析片源并整条重建 AVPlayerItem（旧 item 连同解码器一起丢掉）
-        load(index, at: at)
-    }
 }

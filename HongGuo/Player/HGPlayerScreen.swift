@@ -589,9 +589,7 @@ struct HGPlayerScreen: View {
             .onAppear {
                 holdPagerProbe(0.8)
                 proxy.scrollTo(session.index, anchor: .top); page = session.index
-                HGVideoOutputTap.onFrameShown = { vid in session.markFrameShown(vid) }
             }
-            .onDisappear { HGVideoOutputTap.onFrameShown = nil }
             .task(id: session.series.cover) {
                 // 环境光：封面模糊一次，静止铺底
                 coverArt = DYCoverArt.cached(session.series.coverURL)
@@ -637,16 +635,9 @@ struct HGPlayerScreen: View {
     @ViewBuilder
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         let displayReady: Bool = session.isDisplayReady(i)
-        let layer: HGPlayerLayerView? = HGVideoLayer.views.object(forKey: session.player)
-        /// 转圈条件（mod31）：三层判据，任一成立就转
-        /// 1) AVPlayer 在等数据（reasonForWaitingToPlay）
-        /// 2) 画面层已就绪但还没有可见帧 —— 等待状态在 iOS 17 上常常是 nil
-        /// 3) 刚触发过重挂（recoveringSince 3 秒内）—— 给用户「在救」的反馈
+        /// 转圈条件：AVPlayer 在等数据，或画面还没出第一帧
         func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
-            if p.reasonForWaitingToPlay != nil { return true }
-            if !displayReady { return true }
-            if let lt = layer, lt.recoveringSince > 0, CACurrentMediaTime() - lt.recoveringSince < 3 { return true }
-            return false
+            p.reasonForWaitingToPlay != nil || !displayReady
         }
         return ZStack {
             Color.black
@@ -696,7 +687,6 @@ struct HGPlayerScreen: View {
                     if i != session.index {
                         Text("第 \(ep.number) 集").font(.headline).foregroundStyle(.white.opacity(0.7))
                     }
-                    diagBadge(i)
                 }
             }
             if i == session.index {
@@ -767,24 +757,6 @@ struct HGPlayerScreen: View {
     @ViewBuilder private func chromeLayer(_ ep: HGEpisode) -> some View {
         // 沉浸式：什么都不画；单击暂停会退出沉浸、整套菜单回来
         if clean { EmptyView() } else if consoleShown { consoleTitle(ep) } else { chrome(ep) }
-    }
-
-    /// 加载/卡帧诊断小字：把「网慢」和「层挂错」在录屏里一眼分开
-    @ViewBuilder private func diagBadge(_ i: Int) -> some View {
-        if i == session.index {
-            let s = session
-            let d = HGVideoLayer.diagnosis(s.player)
-            VStack(spacing: 2) {
-                Text("新帧 \(d.frames) · 缓存 \(s.minBufferPct)% · \(s.diagStateText)")
-                Text("\(s.displayReady ? "已出帧" : "未出帧") · \(d.text)")
-            }
-            .font(.system(size: 9, weight: .medium, design: .monospaced))
-            .foregroundStyle(.white.opacity(0.72))
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Color.black.opacity(0.45), in: Capsule())
-            .allowsHitTesting(false)
-            .padding(.top, 6)
-        }
     }
 
     private func posterView(_ img: UIImage, size: CGSize) -> some View {
@@ -1727,29 +1699,6 @@ struct HGVideoLayer: UIViewRepresentable {
     /// （每次翻页都新建一个）连带解码器全被图层表钉住，刷几十条就吃光内存。
     fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
 
-    /// 诊断：给页面上那行小字看 —— 这个 player 身上的层挂好了没 / 有没有出新帧 / 卡在哪
-    static func diagnosis(_ player: AVPlayer) -> (frames: Int, text: String) {
-        guard let v = views.object(forKey: player) else { return (0, "无层") }
-        var parts: [String] = []
-        if !v.mountedInWindow { parts.append("未挂窗口") }
-        parts.append("试\(v.recoveryTries)")
-        if v.recoveringSince > 0 { parts.append("救\(String(format: "%.0f", CACurrentMediaTime() - v.recoveringSince))s") }
-        if v.playerLayer.player !== player { parts.append("player不对") }
-        if !v.stallReason.isEmpty { parts.append(v.stallReason) }
-        // 把「挂载/显示/采样」三个状态一次说清，省得再来回猜
-        let item = v.playerLayer.player?.currentItem
-        let att = item.map { HGVideoOutputTap.shared.isAttached($0) } ?? false
-        let shown = v.playerLayer.isReadyForDisplay
-        let size = v.playerLayer.videoRect.size
-        parts.append("挂\(att ? "✓" : "✗")显\(shown ? "✓" : "✗")\(Int(size.width))x\(Int(size.height))")
-        // 采样为 0 才是真异常（挂上了、在播、却一次都没取到帧）
-        if v.tapSamples == 0, att, v.stallReason.isEmpty { parts.append("一次没采到帧") }
-        let pct = v.bufferPct > 0 ? " buf\(v.bufferPct)%" : ""
-        // 片源色度/帧率：解码器不认的老标准（fps<1）会让 AVPlayer 有声音不出画
-        let src = item.map { HGVideoOutputTap.shared.sourceInfo($0) } ?? ""
-        return (v.tapSamples, parts.joined(separator: "·") + (src.isEmpty ? "" : " ·" + src) + pct)
-    }
-
     func makeUIView(context: Context) -> HGPlayerLayerView {
         if let v = Self.views.object(forKey: player) {
             v.removeFromSuperview()
@@ -1773,13 +1722,12 @@ struct HGVideoLayer: UIViewRepresentable {
         if isCurrent { pip.prepareManual(layer: v.playerLayer) }   // 不建控制器：退出 App 不会自动画中画
         return v
     }
+
     func updateUIView(_ v: HGPlayerLayerView, context: Context) {
-        // 只在页面切换时动看门狗，避免每次 SwiftUI 刷新都重建 Timer
-        if v.watchingCurrent != isCurrent {
-            v.watchingCurrent = isCurrent
-            if isCurrent { v.startStaleWatch() } else { v.stopStaleWatch() }
+        if v.playerLayer.player !== player, UIApplication.shared.applicationState != .background {
+            v.playerLayer.player = player
+            v.watchItem()
         }
-        if v.playerLayer.player !== player, UIApplication.shared.applicationState != .background { v.playerLayer.player = player; v.watchItem(); if isCurrent { v.startStaleWatch() } }
         v.container = container
         v.fillWidth = fillWidth
         v.onReadyForDisplay = onReadyForDisplay
@@ -1791,277 +1739,85 @@ struct HGVideoLayer: UIViewRepresentable {
 }
 
 final class HGPlayerLayerView: UIView {
-    /// 诊断：这次挂上窗口后的净新帧数（换页重挂即清零）；小字里那行就靠它判断「到底有没有出新帧」
-    private(set) var tapSamples = 0
-    /// 诊断：上一次采样到的 presentationTime（用来区分「没 output」和「有 output 但时间不走」）
-    private(set) var lastSeenFrame: Double = -1
-    /// 诊断：缓存的百分数（0 = 不知道）
-    private(set) var bufferPct = 0
-    /// 诊断：最近一次卡帧原因（无 output / 有 output 不走）
-    var stallReason = ""
-    /// 诊断：这块层目前有没有进窗口（没进窗户 SwiftUI 不会画，录屏里就是一片底）
-    private(set) var mountedInWindow = false
-    var fillWidth = true
-    /// Duo 外屏竖屏没铺满：画面要往左挪多少（SwiftUI 那层 offset，UIView.transform 会被 SwiftUI 布局冲掉）
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+
+    /// 铺满（杜比页面那张 16:9 图按屏幕同向铺满）还是完整显示
+    var fillWidth = true { didSet { if oldValue != fillWidth { applyGravity() } } }
+    /// Duo 外屏上没铺满的竖屏视频要靠左：算出偏移量交给外层去挪 chrome
     var onShift: ((CGFloat) -> Void)?
     private var shift: CGFloat = 0
-    var container: CGSize = .zero
+    /// 这一页的尺寸（不是画面层的临时 bounds）
+    var container: CGSize = .zero { didSet { if oldValue != container { applyGravity() } } }
     weak var pip: DYPictureInPicture?
-    var onReadyForDisplay: ((Bool) -> Void)? { didSet {
-        let ok = playerLayer.isReadyForDisplay && resolved
-        if ok { stallReason = "" }
-        onReadyForDisplay?(ok) } }
-    /// 这块层挂的是哪一集（解出画面时回报，用来把「显示就绪」标到正确的集上）
-    var readyTag: String = ""
-    private var readyObs: NSKeyValueObservation?
-    private var sizeObs: NSKeyValueObservation?
-    private var detached: AVPlayer?
-    private var bgObs: [NSObjectProtocol] = []
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        // 透明：画面没铺满时露出下面的环境光（DouDuo 同款）；环境光关了下面是纯黑
-        backgroundColor = .clear
-        playerLayer.backgroundColor = UIColor.clear.cgColor
-        playerLayer.videoGravity = .resizeAspect
-        readyObs = playerLayer.observe(\.isReadyForDisplay, options: [.new]) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.applyGravity(); self?.reportReady() }
-        }
-        sizeObs = playerLayer.observe(\.videoRect, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.applyGravity() } }
-        let nc = NotificationCenter.default
-        bgObs = [
-            nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard HGBackgroundPlayback.enabled, let self, self.pip?.active != true, let p = self.playerLayer.player else { return }
-                    p.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
-                    self.detached = p; self.playerLayer.player = nil
-                }
-            },
-            nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    if let p = self.detached { self.playerLayer.player = p; self.detached = nil; self.watchItem() }
-                    self.rearmSurface()
-                }
-            },
-        ]
-    }
-    required init?(coder: NSCoder) { fatalError() }
-    deinit {
-        bgObs.forEach(NotificationCenter.default.removeObserver)
-        staleTimer?.invalidate()
-    }
-    override func layoutSubviews() { super.layoutSubviews(); applyGravity() }
+    /// 这块层代表哪一集，出画时用它给该集打「可以撤海报」的标记
+    var readyTag = ""
+    /// 画中画 / 页面用来判断「这层真的出画了」
+    var onReadyForDisplay: ((Bool) -> Void)? { didSet { reportReady() } }
 
-    // MARK: 有帧但不出画面（2.0 修：播到中途画面变黑、进度条还在走）
-    //
-    // iOS 17 实测：音频时间正常前进，而画面层一直报 isReadyForDisplay = true，
-    // 实际输出却是黑帧（解码器轨道切换 / 关键帧被跳过之后不会自己恢复）。
-    // AVFoundation 不会为「在放但不出画」给任何回调，只能自己盯：每 0.5s 看播放器给的那一帧有没有换。
-    var watchingCurrent = false
-
-    /// 这个 item 最新的出帧时间（秒）；没新帧返回 nil。给 staleTick 判断「黑帧卡住」用
-    func latestSampleSeconds(_ item: AVPlayerItem?) -> Double? {
-        guard let item else { return nil }
-        return HGVideoOutputTap.shared.sampleTime(of: item)
-    }
-
-    private var lastSampleTime: Double = -1
-    private var staleTimer: Timer?
-    private var staleTicks = 0
-    private var rearmTicks = 0
-    private var itemWatch: NSKeyValueObservation?
-
-    private var lastSeekStamp: CFTimeInterval = 0
-    private var lastPositionObserved: Double = -999
-    /// 因「一直是 0x0 / 从没被 ramp 起来」而重挂画面层的次数
-    private(set) var recoveryTries = 0
-    /// 最近一次重挂的时刻（这段时间内让等待状态显示转圈）
-    private(set) var recoveringSince: CFTimeInterval = 0
-    /// 观测到「piece 已在播放但画面层 notReady」的时刻（只用于诊断）
-    private(set) var notReadySince: CFTimeInterval = 0
-    /// 这个 item 到目前为止有没有真出过一帧（出过 = 只是暂时卡/seek，没出过 = 解码管线没起）
-    private var everSawFrame = false
-    /// 「从没出过帧」连续计数（1 tick = 0.5 秒）
-    private var noFrameTicks = 0
-    /// 已因「片源解不了」整条重装过几次（index 变化即换片源，用 vid 判断更稳）
-    private var seekObs: NSObjectProtocol?
-    private var isSeekingRecently: Bool {
-        // 拖动/切换集后 3 秒内都不判卡帧（AVPlayer 在 seek 期间不出新帧是正常的）
-        CACurrentMediaTime() - lastSeekStamp < 3.0
-    }
-    func notePlayerSeek() { lastSeekStamp = CACurrentMediaTime(); staleTicks = 0; lastSampleTime = -2 }
-
-    func startStaleWatch() {
-        stopStaleWatch()
-        observeItemStatus()
-        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.staleTick() }
-        }
-        RunLoop.main.add(t, forMode: .common)
-        staleTimer = t
-    }
-
-    func stopStaleWatch() {
-        staleTimer?.invalidate()
-        staleTimer = nil
-        itemWatch?.invalidate()
-        itemWatch = nil
-    }
-
-    private func observeItemStatus() {
-        itemWatch?.invalidate()
-        itemWatch = nil
-        guard let item = playerLayer.player?.currentItem else { return }
-        itemWatch = item.observe(\.status, options: [.initial, .new]) { [weak self] it, _ in
-            MainActor.assumeIsolated {
-                guard it.status == .failed else { return }
-                let e = it.error?.localizedDescription ?? "?"
-                // 只记录：不再把 .hgSurfaceStalled 发出去（那条通知会触发 HGEpisodePlayer 整条重装，
-                // 在 iOS 17 上很容易把正常画面顶回封面、加载页进度条从 0 重长）
-                HGTrace.log("item failed(只记录不动手): \(e)")
-            }
-        }
-    }
-
-    /// 诊断：连续多少个 tick 没拿到 output（0.5s/tick）
-    private var noOutputTicks = 0
-
-    private func staleTick() {
-        guard let p = playerLayer.player, let item = p.currentItem else { return }
-        // 诊断：缓存比例（0 表示没量到）
-        let loaded = item.loadedTimeRanges.last?.timeRangeValue.duration.seconds ?? 0
-        if loaded.isFinite, loaded > 0 {
-            bufferPct = min(100, Int(loaded / 30 * 100))
-        }
-        // 关键区分：videoOutput 没挂上 / 挂了但没新帧 / 帧不走 —— 三种原因，三种修法。
-        // 以前这里把「没 output」和「挂着却没冒帧」混成一句「无output」，还拿
-        // item.currentTime() 当采样时间点（播放卡住时它也在走），于是明明挂着也报无output。
-        // 现在先查 attach，再查采样。
-        guard p.timeControlStatus == .playing, item.status == .readyToPlay else { staleTicks = 0; return }
-        // ★ mod31：真正的「有声无画」是画面层 notReadyForDisplay 且尺寸 0x0（此时采样也永远取不到），
-        // 而 audio 早已跑起来 —— 这与「解码器没出帧」是两件事，采样计数那条路根本发现不了。
-        // 这里单独判：piece 在播 + 没画面尺寸 + 没就绪 → 过 2.5s 重挂一次（REPLACE 重新 ramp），
-        // 最多 3 次，之后交给诊断小字，不再折腾。
-        if !drawReady, !isSeekingRecently {
-            if notReadySince == 0 { notReadySince = CACurrentMediaTime() }
-            let psz = playerLayer.player?.currentItem?.presentationSize ?? CGSize.zero
-            let stuck = CACurrentMediaTime() - notReadySince
-            stallReason = "层未就绪\(String(format: "%.1f", stuck))s 尺寸\(Int(psz.width))x\(Int(psz.height))"
-            if stuck > 2.5, recoveryTries < 6 {
-                recoveryTries += 1
-                recoveringSince = CACurrentMediaTime()
-                notReadySince = 0
-                staleTicks = 0
-                HGTrace.log("层 2.5s 未就绪(0x0) → 重挂第\(recoveryTries)次")
-                rearmNow(p)
-                return
-            }
-            staleTicks = 0
-            return
-        }
-        notReadySince = 0
-        guard HGVideoOutputTap.shared.isAttached(item) else {
-            noOutputTicks += 1
-            staleTicks = 0
-            stallReason = "output未挂"
-            return
-        }
-        noOutputTicks = 0
-        let seen: Double? = HGVideoOutputTap.shared.lastSample(of: item)
-        guard let buf = item.videoOutputSample else {
-            // 挂着但这次没取到新帧：
-            //   出过帧 → 只是采样窗口错过 / 等缓冲，只记不判死；
-            //   从没出过帧 + 音频已经跑了好几秒 → 解码管线根本没起来（片源问题），要判。
-            if let seen {
-                everSawFrame = true
-                stallReason = "无新帧(末帧\(String(format: "%.1f", seen)))"
-                staleTicks = 0
-                return
-            }
-            let a0 = p.currentTime().seconds
-            if !a0.isFinite || a0 < 3.0 { stallReason = "起播中"; staleTicks = 0; return }
-            stallReason = "从未出帧(音\(String(format: "%.1f", a0)))"
-            noFrameTicks += 1
-            if noFrameTicks >= 6 {
-                noFrameTicks = 0
-                _ = sourceLooksUnplayable(item, audio: a0)
-            }
-            staleTicks = 0
-            return
-        }
-        stallReason = ""
-        // 正在 seek / 拖进度：出帧时间会先停在旧位置甚至暂时没帧，这段的「不等」全部不算卡帧。
-        // 否则一次跳十几个关键帧的拖动会被判成黑帧 → 重解/重装 → 进度被丢回封面对应的位置。
-        let nowT = p.currentTime().seconds
-        if !nowT.isNaN, nowT.isFinite, abs(nowT - lastPositionObserved) > 1.2 { notePlayerSeek(); lastPositionObserved = nowT; return }
-        if !nowT.isNaN, nowT.isFinite { lastPositionObserved = nowT }
-        if isSeekingRecently {
-            staleTicks = 0; lastSampleTime = -2; stallReason = "拖动中"; return
-        }
-        let t = buf.seconds
-        if abs(t - lastSampleTime) > 0.001 {
-            lastSeenFrame = t
-            everSawFrame = true
-            noFrameTicks = 0
-            if t > lastSampleTime { tapSamples += 1 }
-            lastSampleTime = t
-            staleTicks = 0
-            rearmTicks = 0
-            return
-        }
-        // 帧号不动：只有音频明显跑在前面才算真卡帧（正常暂停/等缓冲不处理）
-        let audio = p.currentTime().seconds
-        guard audio.isFinite, audio > 0, abs(audio - t) > 2.0 else { staleTicks = 0; stallReason = ""; return }
-        stallReason = "帧不走(音\(String(format: "%.1f", audio))帧\(String(format: "%.1f", t)))"
-        // 只记录，不动手：mod28 的「重挂 / 整条重装」在此之前会在 iOS 17 上误判，
-        // 表现为画面跳回封面、加载页进度条从 0 重新长。这里保留诊断小字，永远不触发修复。
-        staleTicks += 1
-    }
-
-    /// 片源这边能不能解：解码器一次都没出过帧、或帧率被解成 <1fps、进度停在 0 → 视为解不了。
-    /// 返回 true 表示已经上报过一次重装。
-    @discardableResult
-    /// 只做判断与记录，**不再**触发整条重装（mod29 起停手）。
-    private func sourceLooksUnplayable(_ item: AVPlayerItem, audio: Double) -> Bool {
-        let info = HGVideoOutputTap.shared.sourceInfo(item)
-        let lowFps = info.range(of: #"\b[01]fps"#, options: .regularExpression) != nil
-        let stuckAt0 = !everSawFrame && audio < 1.0
-        let bad = lowFps || stuckAt0
-        if bad { stallReason = "片源可疑(\(info)) 只记录" }
-        HGTrace.log("片源检查 bad=\(bad) \(info) audio=\(String(format: "%.1f", audio))")
-        return bad
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        mountedInWindow = window != nil
-        // 铰链状态是异步报上来的：开合之后重新判一次要不要靠左
-        if window != nil, hingeObs == nil {
-            hingeObs = NotificationCenter.default.addObserver(forName: .dyHingeChanged, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.applyGravity() }
-            }
-        }
-    }
-    private var hingeObs: NSObjectProtocol?
-
-    /// 已经按画面尺寸定好铺满方式的 item。没定好之前画面层不露（DouDuo：surface 首帧前隐藏，看不到中间态）：
-    /// 真机日志——下一集刚备好就滑过去，画面层先按默认「完整画面」出了一帧，80ms 后尺寸到了才改成铺满 = 闪一下
-    private weak var resolvedItem: AVPlayerItem?
+    private var showObs: NSKeyValueObservation?
+    private var rectObs: NSKeyValueObservation?
     private var itemObs: NSKeyValueObservation?
     private var presObs: NSKeyValueObservation?
+    private var bgObs: [NSObjectProtocol] = []
+    private var detached = false
+    private weak var resolvedItem: AVPlayerItem?
     private var reported: Bool?
     /// 回前台重挂画面层后，当前位置那一帧还没解出来：先别撤首帧海报
     private var arming = false
 
-    /// 画面层换了播放器 / 播放器换了 item：重新盯 presentationSize
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        playerLayer.backgroundColor = UIColor.clear.cgColor
+        playerLayer.videoGravity = .resizeAspect
+        showObs = playerLayer.observe(\.isReadyForDisplay, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.reportReady() }
+        }
+        rectObs = playerLayer.observe(\.videoRect, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.applyGravity() }
+        }
+        bgObs.append(NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.pip?.active != true else { return }
+            self.detached = true
+            // 后台把渲染面摘掉：不摘的话 LiveContainer 多任务窗口里会留一块常驻解码面
+            self.playerLayer.player = nil
+        })
+        bgObs.append(NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.restoreSurface()
+        })
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    deinit {
+        showObs?.invalidate()
+        rectObs?.invalidate()
+        itemObs?.invalidate()
+        presObs?.invalidate()
+        bgObs.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        playerLayer.frame = bounds
+        CATransaction.commit()
+        applyGravity()
+    }
+
+    /// 换了播放器 / 换了 item：重新盯当前 item 的尺寸和状态
     func watchItem() {
-        observeItemStatus()
-        itemObs = playerLayer.player?.observe(\.currentItem, options: [.initial, .new]) { [weak self] p, _ in
+        itemObs?.invalidate()
+        presObs?.invalidate()
+        resolvedItem = nil
+        reported = nil
+        guard let p = playerLayer.player else { return }
+        itemObs = p.observe(\.currentItem, options: [.initial, .new]) { [weak self] player, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
-                self.presObs = p.currentItem?.observe(\.presentationSize, options: [.initial, .new]) { [weak self] _, _ in
+                self.presObs = player.currentItem?.observe(\.presentationSize, options: [.initial, .new]) { [weak self] _, _ in
                     DispatchQueue.main.async { self?.applyGravity(); self?.reportReady() }
                 }
                 self.applyGravity(); self.reportReady()
@@ -2074,32 +1830,30 @@ final class HGPlayerLayerView: UIView {
         return resolvedItem === item
     }
 
-    /// 回前台画面层可能已经不出帧：后台时渲染面被系统摘掉，暂停回来一直停着黑帧（isReadyForDisplay 还是 true），
-    /// 或者在放却一直是 false。重新挂一次播放器让渲染面重建，再按当前位置重解一帧；
-    /// 那一帧真解出来之前（arming）首帧海报一直盖着，不会露出黑底。
-    private func rearmSurface() {
-        guard let p = playerLayer.player, pip?.active != true, pip?.starting != true else { return }
-        if p.timeControlStatus == .paused { rearmNow(p); return }
-        guard !playerLayer.isReadyForDisplay else { return }   // 正在放且画面正常：不动它，免得重建解码管线
-        // 在放但画面层没出帧：给它半秒自己恢复（听书模式回前台刚挂回画面层时会有一瞬），还不出来再重挂
+    /// 后台回来画面层可能不再出帧（渲染面被系统摘走过），必要时重建一次渲染面，
+    /// 再按当前位置零容差重解一帧；那一帧出来之前继续盖着首帧海报，避免露黑底。
+    private func restoreSurface() {
+        guard let p = playerLayer.player else { return }
+        if detached {
+            detached = false
+            playerLayer.player = p
+            watchItem()
+        }
+        guard pip?.active != true, pip?.starting != true else { return }
+        if p.timeControlStatus == .paused {
+            if !playerLayer.isReadyForDisplay { rearm(p) }
+            return
+        }
+        guard !playerLayer.isReadyForDisplay else { return }
+        // 在放但画面层没出帧：先给它半秒自己恢复，还不出来再重挂
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self, self.playerLayer.player === p, !self.playerLayer.isReadyForDisplay else { return }
-            self.rearmNow(p)
+            self.rearm(p)
         }
     }
 
-    /// 画面层重挂一次：渲染面跟着重建，再按当前位置零容差重解一帧
-    /// 画面层此刻是否真的在出画（mod31）：native 就绪 + 有尺寸 + 不在重挂中，三者都满足
-    var drawReady: Bool {
-        guard resolved, !arming else { return false }
-        let item = playerLayer.player?.currentItem
-        let size = item?.presentationSize ?? CGSize.zero
-        guard size.width > 1, size.height > 1 else { return false }
-        return playerLayer.isReadyForDisplay
-    }
-
-    private func rearmNow(_ p: AVPlayer) {
-        let paused = p.timeControlStatus == .paused
+    /// 画面层重挂一次：渲染面跟着重建，再按当前位置重解一帧
+    private func rearm(_ p: AVPlayer) {
         let now = p.currentTime()
         reported = false
         arming = true
@@ -2108,7 +1862,6 @@ final class HGPlayerLayerView: UIView {
         playerLayer.player = p
         watchItem()
         applyGravity()
-        HGTrace.log("layer 回前台重挂 paused=\(paused) at=\(String(format: "%.1f", now.isValid ? now.seconds : -1))")
         if now.isValid, now.seconds.isFinite {
             p.seek(to: now, toleranceBefore: .positiveInfinity, toleranceAfter: .positiveInfinity) { [weak self] _ in
                 DispatchQueue.main.async {
@@ -2130,25 +1883,15 @@ final class HGPlayerLayerView: UIView {
         }
     }
 
-    /// 只有「画面层有帧 + 铺满方式已按本集尺寸定好」才算出帧（撤海报）
-    ///
-    /// 2.0-mod29：以前完全靠 playerLayer.isReadyForDisplay —— LiveContainer / iOS17 上
-    /// 这个标志经常永远不翻 true（layer 被复用、进窗口晚、宿主窗口遮挡都会这样），
-    /// 于是明明在播、明明有帧，却一直判「未出帧」，画面被海报垫着 = 用户看到的「整屏发虚」。
-    /// 现在三条依据任一成立就算出帧：
-    ///   1) playerLayer.isReadyForDisplay（原生）
-    ///   2) tap 采到过帧（不依赖 layer 状态，最可靠）
-    ///   3) 拿到 presentationSize 且 item.status == readyToPlay 且播放中（尺寸有了就说明原子已解出）
+    /// 出画判定：原生 isReadyForDisplay 就算；LiveContainer / iOS17 上这个标志常常不翻 true，
+    /// 所以「拿到 presentationSize + item 已 ready」也当成出画（尺寸有了就说明原子已解出）。
     func reportReady() {
+        guard !arming else { return }   // 重挂后先把海报留住，等当前位置那一帧解出来
         let native = playerLayer.isReadyForDisplay && resolved
-        let tapped = HGVideoOutputTap.shared.everTapped(readyTag)
         let sized = resolved && (playerLayer.player?.currentItem?.status == .readyToPlay)
-        let r = native || ((tapped || sized) && resolved)
-        if r, arming { return }   // 重挂后先把海报留住，等当前位置那一帧解出来
+        let r = native || sized
         guard reported != r else { return }
         reported = r
-        HGTrace.log("layer ready=\(r) native=\(native) tapped=\(tapped) sized=\(sized) bounds=\(Int(bounds.width))x\(Int(bounds.height))")
-        if r, !self.readyTag.isEmpty { let tag = self.readyTag; DispatchQueue.main.async { HGVideoOutputTap.shared.frameShown(tag) } }
         onReadyForDisplay?(r)
     }
 
@@ -2174,13 +1917,11 @@ final class HGPlayerLayerView: UIView {
         // 画面层会跨页面复用（推荐页预热 → 完整播放页挪同一个 view）：新页面的 leftShift 是空的，
         // 只在 shift 变化时才报 = 复用过来的视频永远不靠左。要靠左时每次都报，接收方自己去重
         if shift != dx || dx != 0 { shift = dx; let f = onShift; DispatchQueue.main.async { f?(dx) } }
-        if playerLayer.videoGravity != g {
-            HGTrace.log("gravity \(g == .resizeAspectFill ? "FILL" : "FIT") video=\(Int(size.width))x\(Int(size.height)) box=\(Int(box.width))x\(Int(box.height))")
-            playerLayer.videoGravity = g
-        }
+        if playerLayer.videoGravity != g { playerLayer.videoGravity = g }
         resolvedItem = item
         if playerLayer.opacity != 1 { playerLayer.opacity = 1 }
         CATransaction.commit()
+        reportReady()
     }
 }
 
