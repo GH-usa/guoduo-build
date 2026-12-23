@@ -1910,19 +1910,18 @@ final class HGPlayerLayerView: UIView {
         // 而 audio 早已跑起来 —— 这与「解码器没出帧」是两件事，采样计数那条路根本发现不了。
         // 这里单独判：piece 在播 + 没画面尺寸 + 没就绪 → 过 2.5s 重挂一次（REPLACE 重新 ramp），
         // 最多 3 次，之后交给诊断小字，不再折腾。
-        let pszNow = playerLayer.player?.currentItem?.presentationSize ?? CGSize.zero
-        if !isReadyForDisplay, pszNow.width < 1 || pszNow.height < 1, !isSeekingRecently {
+        if !drawReady, !isSeekingRecently {
             if notReadySince == 0 { notReadySince = CACurrentMediaTime() }
-            let psz = pszNow
+            let psz = playerLayer.player?.currentItem?.presentationSize ?? CGSize.zero
             let stuck = CACurrentMediaTime() - notReadySince
             stallReason = "层未就绪\(String(format: "%.1f", stuck))s 尺寸\(Int(psz.width))x\(Int(psz.height))"
-            if stuck > 2.5, recoveryTries < 3 {
+            if stuck > 2.5, recoveryTries < 6 {
                 recoveryTries += 1
                 recoveringSince = CACurrentMediaTime()
                 notReadySince = 0
                 staleTicks = 0
                 HGTrace.log("层 2.5s 未就绪(0x0) → 重挂第\(recoveryTries)次")
-                rearmNow()
+                rearmNow(player)
                 return
             }
             staleTicks = 0
@@ -2056,6 +2055,15 @@ final class HGPlayerLayerView: UIView {
     }
 
     /// 画面层重挂一次：渲染面跟着重建，再按当前位置零容差重解一帧
+    /// 画面层此刻是否真的在出画（mod31）：native 就绪 + 有尺寸 + 不在重挂中，三者都满足
+    var drawReady: Bool {
+        guard resolved, !arming else { return false }
+        let item = playerLayer.player?.currentItem
+        let size = item?.presentationSize ?? CGSize.zero
+        guard size.width > 1, size.height > 1 else { return false }
+        return playerLayer.isReadyForDisplay
+    }
+
     private func rearmNow(_ p: AVPlayer) {
         let paused = p.timeControlStatus == .paused
         let now = p.currentTime()
