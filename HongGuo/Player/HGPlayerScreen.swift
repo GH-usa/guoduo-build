@@ -1723,9 +1723,9 @@ struct HGVideoLayer: UIViewRepresentable {
     var readyTag: String = ""
     /// 同一个 AVPlayer 复用同一块画面层：推荐页预热的下一部转正时，页面从「预热画面」换成完整播放页，
     /// 新建 AVPlayerLayer 会让解码管线重建（真机：起播 1.5 秒、播 1 秒跳回开头）。挪同一个 view 过去就不重建。
-    /// 这里用 weakToStrong：页拆掉后图层仍跟着 player 活着，回滚重挂时拿回的是同一块 layer，
-    /// 而不是给旧 player 新建一块（iOS 17 真机上「有声音没画面」多半就是新建那块一直不出帧）。
-    fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToStrongObjects()
+    /// 表必须是 weakToWeak：AVPlayerLayer 会强持有 player，改成 weakToStrong 会让每个 player
+    /// （每次翻页都新建一个）连带解码器全被图层表钉住，刷几十条就吃光内存。
+    fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
 
     /// 诊断：给页面上那行小字看 —— 这个 player 身上的层挂好了没 / 有没有出新帧 / 卡在哪
     static func diagnosis(_ player: AVPlayer) -> (frames: Int, text: String) {
