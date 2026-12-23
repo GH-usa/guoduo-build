@@ -1921,7 +1921,7 @@ final class HGPlayerLayerView: UIView {
                 notReadySince = 0
                 staleTicks = 0
                 HGTrace.log("层 2.5s 未就绪(0x0) → 重挂第\(recoveryTries)次")
-                rearmNow(player)
+                rearmNow(p)
                 return
             }
             staleTicks = 0
