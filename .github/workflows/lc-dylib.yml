@@ -1,0 +1,59 @@
+name: LC dylib
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: lc
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain check
+        run: |
+          xcodebuild -version
+          echo "iphoneos SDK: $(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos clang --version
+
+      - name: Read VERSION
+        id: version
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building LC-iOSNative v$VERSION"
+
+      - name: Build dylib
+        run: bash scripts/build.sh
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          echo "## Build failed" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f logs/build.log ]; then
+            grep -E 'error:' logs/build.log | head -n 30 >> "$GITHUB_STEP_SUMMARY"
+            grep -E 'error:' logs/build.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done
+          else
+            echo "logs/build.log 不存在" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: SHA256
+        run: |
+          ls -l dist
+          shasum -a 256 dist/*.dylib | tee dist/SHA256SUMS.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LC-iOSNative_v${{ steps.version.outputs.version }}
+          path: lc/dist/*.dylib
+          if-no-files-found: error
