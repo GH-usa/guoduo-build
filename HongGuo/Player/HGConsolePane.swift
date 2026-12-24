@@ -296,7 +296,11 @@ struct HGConsolePane: View {
                     tile("gauge.with.dots.needle.33percent", session.rate == 1 ? "倍速" : String(format: "%g×", session.rate),
                          on: sub == .rate, id: "hg.console.rate") { toggleSub(.rate) }
                     tile(danmakuOn ? "text.bubble" : "text.bubble.badge.xmark", danmakuOn ? "弹幕" : "弹幕关",
-                         on: sub == .danmaku, id: "hg.console.danmakuButton") { toggleSub(.danmaku) }
+                         on: danmakuOn, id: "hg.console.danmakuButton") {
+                        danmakuOn.toggle()
+                        flash(danmakuOn ? "弹幕已打开" : "弹幕已关闭")
+                    }
+                    tile("slider.horizontal.3", "弹幕设置", on: sub == .danmaku, id: "hg.console.danmakuSettings") { toggleSub(.danmaku) }
                     tile(fillWidth ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward",
                          fillWidth ? "完整画面" : "铺满", id: "hg.console.fill") { onToggleFill() }
                     tile("arrow.up.left.and.arrow.down.right.rectangle", "沉浸式", on: immersive, id: "hg.console.immersive") {

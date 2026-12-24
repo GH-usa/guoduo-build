@@ -1095,7 +1095,7 @@ struct HGPlayerScreen: View {
             HGNavMoreItem(id: "hg.more.rate", title: session.rate == 1 ? "倍速" : String(format: "%g×", session.rate),
                           icon: "gauge.with.dots.needle.33percent", isOn: session.rate != 1) { openMoreSheet(.rate) },
             HGNavMoreItem(id: "hg.more.danmaku", title: danmakuOn ? "弹幕" : "弹幕关",
-                          icon: danmakuOn ? "captions.bubble.fill" : "captions.bubble", isOn: danmakuOn) { openMoreSheet(.danmaku) },
+                          icon: danmakuOn ? "captions.bubble.fill" : "captions.bubble", isOn: danmakuOn) { toggleDanmaku() },
             HGNavMoreItem(id: "hg.more.minimal", title: minimal ? "退出极简" : "极简模式", icon: "rectangle", isOn: minimal) {
                 withAnimation(.easeOut(duration: 0.2)) { minimal.toggle() }
                 flash(minimal ? "极简模式：暂停时显示详情" : "已退出极简")
@@ -1247,7 +1247,10 @@ struct HGPlayerScreen: View {
                     moreItem("gauge.with.dots.needle.33percent", session.rate == 1 ? "倍速" : String(format: "%g×", session.rate),
                              on: moreSub == .rate, id: "hg.more.rate") { toggleMoreSub(.rate) }
                     moreItem(danmakuOn ? "captions.bubble.fill" : "captions.bubble", danmakuOn ? "弹幕" : "弹幕关",
-                             on: moreSub == .danmaku, id: "hg.more.danmaku") { toggleMoreSub(.danmaku) }
+                             on: danmakuOn, id: "hg.more.danmaku") {
+                        showMore = false
+                        toggleDanmaku()
+                    }
                     moreItem(fillWidth ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward",
                              fillWidth ? "完整画面" : "铺满全屏", id: "hg.more.fill") {
                         showMore = false
@@ -1278,6 +1281,17 @@ struct HGPlayerScreen: View {
                         }
                     }
                 }
+                Button { toggleMoreSub(.danmaku) } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "slider.horizontal.3").font(.system(size: 11, weight: .semibold))
+                        Text("弹幕设置").font(.caption)
+                        Image(systemName: moreSub == .danmaku ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(HGTheme.textSecondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hg.more.danmakuSettings")
                 if let moreSub {
                     VStack(alignment: .leading, spacing: 10) {
                         switch moreSub {
@@ -1576,6 +1590,12 @@ struct HGPlayerScreen: View {
     private func flash(_ s: String, seconds: Double = 1.4) {
         withAnimation { toast = s }
         Task { try? await Task.sleep(for: .seconds(seconds)); withAnimation { if toast == s { toast = nil } } }
+    }
+
+    /// 「弹幕」按钮：点一下直接开关，不走二级面板（面板里看不到 Toggle 等于没反应）
+    private func toggleDanmaku() {
+        danmakuOn.toggle()
+        flash(danmakuOn ? "弹幕已打开" : "弹幕已关闭")
     }
 
     /// 同一系列里排在当前季之后的各季（含还没有分集的）：放到最后一集时提前查好，播完直接用
