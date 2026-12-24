@@ -840,6 +840,8 @@ struct HGMineSettings: View {
     @AppStorage(HGCameraCutout.key) private var cameraRing = true
     @AppStorage(HGNavMetrics.enabledKey) private var capsuleOn = true
     @AppStorage(HGNavMetrics.scaleKey) private var capsuleScale = 1.0
+    @AppStorage(HGNavMetrics.heightKey) private var capsuleHeight = 1.0
+    @AppStorage(HGNavMetrics.widthKey) private var capsuleWidth = 1.0
     @AppStorage(HGNavMetrics.bgOpacityKey) private var capsuleOpacity = 1.0
     @AppStorage(HGNavMetrics.pinnedKey) private var capsulePinned = false
     @AppStorage(HGNavMetrics.posXKey) private var capsulePosX = -1.0
@@ -956,13 +958,29 @@ struct HGMineSettings: View {
                         .labelsHidden()
                         .accessibilityIdentifier("hg.settings.capsuleOn")
                 }
-                HGSettingRow(icon: "arrow.up.left.and.arrow.down.right", tint: HGTheme.settingOrange, title: "菜单胶囊大小") {
+                HGSettingRow(icon: "arrow.up.left.and.arrow.down.right", tint: HGTheme.settingOrange, title: "菜单胶囊整体大小") {
                     HStack(spacing: 8) {
                         Slider(value: $capsuleScale, in: 0.8...1.25, step: 0.05).frame(width: 120)
                         Text("\(Int((capsuleScale * 100).rounded()))%").monospacedDigit()
                             .foregroundStyle(HGTheme.textSecondary).frame(width: 38, alignment: .trailing)
                     }
                     .accessibilityIdentifier("hg.settings.capsuleScale")
+                }
+                HGSettingRow(icon: "arrow.up.and.down", tint: HGTheme.settingOrange, title: "胶囊高度") {
+                    HStack(spacing: 8) {
+                        Slider(value: $capsuleHeight, in: 0.7...1.5, step: 0.05).frame(width: 120)
+                        Text("\(Int((capsuleHeight * 100).rounded()))%").monospacedDigit()
+                            .foregroundStyle(HGTheme.textSecondary).frame(width: 38, alignment: .trailing)
+                    }
+                    .accessibilityIdentifier("hg.settings.capsuleHeight")
+                }
+                HGSettingRow(icon: "arrow.left.and.right", tint: HGTheme.settingOrange, title: "胶囊宽度") {
+                    HStack(spacing: 8) {
+                        Slider(value: $capsuleWidth, in: 0.7...1.8, step: 0.05).frame(width: 120)
+                        Text("\(Int((capsuleWidth * 100).rounded()))%").monospacedDigit()
+                            .foregroundStyle(HGTheme.textSecondary).frame(width: 38, alignment: .trailing)
+                    }
+                    .accessibilityIdentifier("hg.settings.capsuleWidth")
                 }
                 HGSettingRow(icon: "circle.lefthalf.filled", tint: HGTheme.settingOrange, title: "菜单胶囊背景透明度") {
                     HStack(spacing: 8) {

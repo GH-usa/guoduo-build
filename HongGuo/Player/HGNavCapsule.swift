@@ -10,6 +10,10 @@ enum HGNavMetrics {
     static let enabledKey = "hg.nav.enabled.v1"
     /// 设置：胶囊大小（0.7 ~ 1.5，1 = 默认）
     static let scaleKey = "hg.nav.scale.v1"
+    /// 设置：胶囊厚度（高度）系数 0.7 ~ 1.5
+    static let heightKey = "hg.nav.height.v1"
+    /// 设置：胶囊每格宽度系数 0.7 ~ 1.8
+    static let widthKey = "hg.nav.width.v1"
     /// 设置：背景不透明度（0 = 全透明，1 = 原样）
     static let bgOpacityKey = "hg.nav.bgOpacity.v1"
     /// 拖动后的位置（相对屏幕宽高的比例，没拖动过 = -1）
@@ -47,13 +51,25 @@ enum HGNavMetrics {
         return CGPoint(x: cx, y: cy)
     }
 
-    static var width: CGFloat { (50 * scale).rounded() }
+    static var width: CGFloat { (50 * scale * heightScale).rounded() }
+    /// 用户调的厚度系数（1 = 50pt）
+    static var heightScale: CGFloat {
+        guard let v = UserDefaults.standard.object(forKey: heightKey) as? Double else { return 1 }
+        return CGFloat(min(1.5, max(0.7, v)))
+    }
+    /// 用户调的每格宽度系数（1 = 36pt）
+    static var widthScale: CGFloat {
+        guard let v = UserDefaults.standard.object(forKey: widthKey) as? Double else { return 1 }
+        return CGFloat(min(1.8, max(0.7, v)))
+    }
     static let edge: CGFloat = 6
     /// 横版胶囊里每一格的宽度
-    static var itemHeight: CGFloat { (36 * scale).rounded() }
+    static var itemHeight: CGFloat { (36 * scale * widthScale).rounded() }
     static var padding: CGFloat { 4 * scale }
     static var moreTile: CGFloat { 70 * scale }
-    static var glyphSize: CGFloat { 19 * scale }
+    static var glyphSize: CGFloat {
+        min((19 * scale * heightScale).rounded(), max(11, itemHeight - 10))
+    }
     static var bubbleTail: CGFloat { 12 * scale }
     static var bubbleTailBottom: CGFloat { 34 * scale }
     /// 黑色档的玻璃着色浓度（DouDuo DYConceptMetrics.navTint）
@@ -366,6 +382,8 @@ struct HGNavCapsule: View {
     @AppStorage(DYNavTint.key) private var navTintRaw = DYNavTint.black.rawValue
     @AppStorage(DYNavTint.customKey) private var navTintCustom = DYNavTint.defaultCustom
     @AppStorage(HGNavMetrics.scaleKey) private var sizeScale = 1.0
+    @AppStorage(HGNavMetrics.heightKey) private var heightScale = 1.0
+    @AppStorage(HGNavMetrics.widthKey) private var widthScale = 1.0
     @AppStorage(HGNavMetrics.bgOpacityKey) private var bgAlpha = 1.0
     @AppStorage(HGNavMetrics.posXKey) private var posX = -1.0
     @AppStorage(HGNavMetrics.posYKey) private var posY = -1.0
@@ -450,7 +468,7 @@ struct HGNavCapsule: View {
     }
 
     var body: some View {
-        let _ = (sizeScale, bgAlpha, posX, posY)   // 大小 / 透明度 / 位置一改就重画
+        let _ = (sizeScale, heightScale, widthScale, bgAlpha, posX, posY)   // 大小/高度/宽度/透明度/位置一改就重画
         return capsule
             .background(
                 GeometryReader { g in
@@ -459,9 +477,6 @@ struct HGNavCapsule: View {
             )
             .onPreferenceChange(HGNavFrameKey.self) { f in
                 if !moving, f.width > 1 { baseFrame = f }
-            }
-            .onPreferenceChange(HGNavPanelHeightKey.self) { h in
-                if h > 1, abs(h - panelHeight) > 0.5 { panelHeight = h }
             }
             .offset(dragOffset)
             .overlay(alignment: panelAlignment) {
@@ -474,9 +489,11 @@ struct HGNavCapsule: View {
                             }
                         )
                         .offset(y: panelOffsetY)
-                        .opacity(panelHeight > 0 ? 1 : 0)
                         .transition(.scale(scale: 0.88, anchor: panelBelow ? .top : .bottom).combined(with: .opacity))
                 }
+            }
+            .onPreferenceChange(HGNavPanelHeightKey.self) { h in
+                if h > 1, abs(h - panelHeight) > 0.5 { panelHeight = h }
             }
             .animation(.spring(response: 0.32, dampingFraction: 0.84), value: moreOpen)
     }
@@ -892,13 +909,15 @@ struct HGNavPlaced: ViewModifier {
     @AppStorage(HGNavMetrics.posXKey) private var posX = -1.0
     @AppStorage(HGNavMetrics.posYKey) private var posY = -1.0
     @AppStorage(HGNavMetrics.scaleKey) private var scale = 1.0
+    @AppStorage(HGNavMetrics.heightKey) private var heightScale = 1.0
+    @AppStorage(HGNavMetrics.widthKey) private var widthScale = 1.0
     @AppStorage(HGNavMetrics.bgOpacityKey) private var bgOpacity = 1.0
     @AppStorage(HGNavMetrics.pickingKey) private var picking = false
 
     func body(content: Content) -> some View {
         GeometryReader { g in
             let w = HGNavMetrics.width          // 已按设置里的「大小」缩放
-            let _ = scale + bgOpacity            // 设置一改就重排
+            let _ = scale + heightScale + widthScale + bgOpacity            // 设置一改就重排
             let half = w / 2
             let safe = HGNavPlacement.windowInsets.bottom
             let defX = g.size.width / 2
