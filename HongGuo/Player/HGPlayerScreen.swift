@@ -1111,14 +1111,16 @@ struct HGPlayerScreen: View {
         m.append(HGNavMoreItem(id: "hg.more.move", title: "移动胶囊", icon: "hand.draw") {
             capsulePicking = true
         })
-        if capsulePosX >= 0 || capsulePosY >= 0 {
-            m.append(HGNavMoreItem(id: "hg.more.reset", title: "复位胶囊", icon: "arrow.uturn.backward") {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+        m.append(HGNavMoreItem(id: "hg.more.reset", title: "复位胶囊", icon: "arrow.uturn.backward") {
+            if capsulePosX >= 0 || capsulePosY >= 0 {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) {
                     capsulePosX = -1; capsulePosY = -1
                 }
                 flash("胶囊已回到底部居中")
-            })
-        }
+            } else {
+                flash("胶囊本来就在底部居中")
+            }
+        })
         if feed == nil { m.append(HGNavMoreItem(id: "hg.more.back", title: "返回", icon: "chevron.backward") { goBack() }) }
         return m
     }

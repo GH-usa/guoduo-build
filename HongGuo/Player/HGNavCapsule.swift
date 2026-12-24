@@ -70,6 +70,22 @@ enum HGNavMetrics {
     static var glyphSize: CGFloat {
         min((19 * scale * heightScale).rounded(), max(11, itemHeight - 10))
     }
+    // MARK: 更多面板（尺寸全部算出来，不做运行时测量）
+    static let panelPad: CGFloat = 14
+    static let panelHeaderH: CGFloat = 22
+    static let panelGap: CGFloat = 10
+    static let panelRowGap: CGFloat = 8
+    static let panelColGap: CGFloat = 6
+    static let panelLabelH: CGFloat = 13
+    /// 一格的高度：图标底 + 间距 + 一行字
+    static var panelTileH: CGFloat { (44 * scale).rounded() + 6 + panelLabelH }
+    static var panelW: CGFloat { moreTile * 3 + panelColGap * 2 + panelPad * 2 }
+    /// 面板总高（含气泡尖角）
+    static func panelHeight(rows: Int) -> CGFloat {
+        let r = CGFloat(max(1, rows))
+        return panelPad * 2 + bubbleTail + panelHeaderH + panelGap
+            + r * panelTileH + (r - 1) * panelRowGap
+    }
     static var bubbleTail: CGFloat { 12 * scale }
     static var bubbleTailBottom: CGFloat { 34 * scale }
     /// 黑色档的玻璃着色浓度（DouDuo DYConceptMetrics.navTint）
@@ -392,8 +408,12 @@ struct HGNavCapsule: View {
     @State private var touch: Touch?
     @State private var moving = false
     @State private var dragOffset = CGSize.zero
-    @State private var panelHeight: CGFloat = 0
     @State private var baseFrame: CGRect = .zero
+
+    /// 面板固定高度（按行数算，不再测量）
+    private var panelBox: CGFloat {
+        HGNavMetrics.panelHeight(rows: max(1, (moreItems.count + 2) / 3))
+    }
 
     private var navGlyph: Color {
         (DYNavTint(rawValue: navTintRaw) ?? .black).prefersDarkGlyph(custom: navTintCustom) ? .black : .white
@@ -412,11 +432,11 @@ struct HGNavCapsule: View {
     /// 横胶囊整条宽度
     private var capsuleWidth: CGFloat { HGNavMetrics.width(items: list.count) }
     /// 面板宽度（3 列格子 + 内边距）
-    private var panelWidth: CGFloat { HGNavMetrics.moreTile * 3 + 6 * 2 + 28 }
+    private var panelWidth: CGFloat { HGNavMetrics.panelW }
 
     private func set(_ open: Bool) {
         if open { onMore?() }
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.84)) { moreOpen = open }
+        moreOpen = open          // 动画交给 body 顶层的 .animation(value: moreOpen)
     }
 
     // MARK: 自由摆放
@@ -434,7 +454,7 @@ struct HGNavCapsule: View {
     /// 面板优先开在空间更大的一侧，空间够就跟着胶囊走
     private var panelBelow: Bool {
         let box = capsuleScreenBox
-        let h = max(panelHeight, 1)
+        let h = max(panelBox, 1)
         let above = box.top - 8 - box.safeTop
         let below = box.safeBottom - box.bottom - 8
         if below >= h + 8 { return true }
@@ -445,9 +465,9 @@ struct HGNavCapsule: View {
     /// 面板顶边相对胶囊顶边的偏移，并夹在屏幕安全区里
     private var panelOffsetY: CGFloat {
         let box = capsuleScreenBox
-        let desiredTop = panelBelow ? box.bottom + 8 : box.top - 8 - panelHeight
+        let desiredTop = panelBelow ? box.bottom + 8 : box.top - 8 - panelBox
         let lo = box.safeTop
-        let hi = max(lo, box.safeBottom - panelHeight)
+        let hi = max(lo, box.safeBottom - panelBox)
         return min(max(desiredTop, lo), hi) - box.top
     }
     /// 胶囊在屏幕左半边时，面板改左对齐，避免出屏
@@ -480,22 +500,14 @@ struct HGNavCapsule: View {
             }
             .offset(dragOffset)
             .overlay(alignment: panelAlignment) {
-                if moreOpen {
-                    panel
-                        .fixedSize()
-                        .background(
-                            GeometryReader { g in
-                                Color.clear.preference(key: HGNavPanelHeightKey.self, value: g.size.height)
-                            }
-                        )
-                        .offset(y: panelOffsetY)
-                        .transition(.scale(scale: 0.88, anchor: panelBelow ? .top : .bottom).combined(with: .opacity))
-                }
+                // 常驻挂载、只切透明度：第一帧就把图层建好，点开时没有首次渲染的卡顿
+                panel
+                    .offset(y: panelOffsetY)
+                    .opacity(moreOpen ? 1 : 0)
+                    .allowsHitTesting(moreOpen)
+                    .accessibilityHidden(!moreOpen)
             }
-            .onPreferenceChange(HGNavPanelHeightKey.self) { h in
-                if h > 1, abs(h - panelHeight) > 0.5 { panelHeight = h }
-            }
-            .animation(.spring(response: 0.32, dampingFraction: 0.84), value: moreOpen)
+            .animation(.easeOut(duration: 0.16), value: moreOpen)
     }
 
     // MARK: 胶囊本体
@@ -656,12 +668,13 @@ struct HGNavCapsule: View {
     // MARK: 更多面板（横胶囊上方 / 下方，尖角指着「更多」格）
 
     private var panel: some View {
-        let columns = Array(repeating: GridItem(.fixed(HGNavMetrics.moreTile), spacing: 6), count: 3)
-        return VStack(alignment: .trailing, spacing: 10) {
+        VStack(alignment: .trailing, spacing: HGNavMetrics.panelGap) {
             HStack(spacing: 6) {
                 Text(title)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.86))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                 Spacer(minLength: 0)
                 Button { set(false) } label: {
                     Image(systemName: "xmark")
@@ -673,21 +686,45 @@ struct HGNavCapsule: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("hg.nav.more.close")
             }
-            LazyVGrid(columns: columns, alignment: .trailing, spacing: 8) {
-                ForEach(moreItems) { item in
-                    tile(item)
+            .frame(height: HGNavMetrics.panelHeaderH)
+
+            // 手写行代替 LazyVGrid：十几格一次排完，没有懒加载的二次布局
+            VStack(alignment: .trailing, spacing: HGNavMetrics.panelRowGap) {
+                ForEach(0 ..< rowCount, id: \.self) { r in
+                    HStack(spacing: HGNavMetrics.panelColGap) {
+                        ForEach(rowItems(r)) { item in
+                            tile(item)
+                        }
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(14)
+        .padding(HGNavMetrics.panelPad)
         .padding(panelBelow ? .top : .bottom, HGNavMetrics.bubbleTail)
-        .frame(width: panelWidth)
-        .hgTintedGlass(Color.black.opacity(0.6),
-                       in: HGBubbleTail(radius: 26, tail: HGNavMetrics.bubbleTail,
-                                        tailFromTrailing: tailFromTrailing, pointsUp: panelBelow),
-                       alpha: HGNavMetrics.bgOpacity)
+        .frame(width: panelWidth, height: panelBox, alignment: .top)
+        .background {
+            HGBubbleTail(radius: 26, tail: HGNavMetrics.bubbleTail,
+                         tailFromTrailing: tailFromTrailing, pointsUp: panelBelow)
+                .fill(Color(red: 0.07, green: 0.07, blue: 0.08).opacity(0.94))
+        }
+        .overlay {
+            HGBubbleTail(radius: 26, tail: HGNavMetrics.bubbleTail,
+                         tailFromTrailing: tailFromTrailing, pointsUp: panelBelow)
+                .stroke(Color.white.opacity(0.10), lineWidth: 0.8)
+        }
         .environment(\.colorScheme, .dark)
-        .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.32), radius: 12, y: 6)
+        .accessibilityIdentifier("hg.nav.more.panel")
+    }
+
+    private var rowCount: Int { (moreItems.count + 2) / 3 }
+
+    private func rowItems(_ r: Int) -> ArraySlice<HGNavMoreItem> {
+        let lo = min(r * 3, moreItems.count)
+        let hi = min(lo + 3, moreItems.count)
+        return moreItems[lo ..< hi]
     }
 
     private func tile(_ item: HGNavMoreItem) -> some View {
@@ -714,6 +751,7 @@ struct HGNavCapsule: View {
                     .font(.system(size: 10.5))
                     .foregroundStyle(.white.opacity(item.isOn == false ? 0.55 : 0.9))
                     .lineLimit(1)
+                    .frame(height: HGNavMetrics.panelLabelH)
             }
             .frame(width: HGNavMetrics.moreTile)
             .contentShape(Rectangle())
@@ -774,11 +812,6 @@ struct HGBubbleTail: Shape {
         p.closeSubpath()
         return p
     }
-}
-
-struct HGNavPanelHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 struct HGNavFrameKey: PreferenceKey {
