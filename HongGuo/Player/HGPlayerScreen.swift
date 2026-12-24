@@ -105,6 +105,7 @@ struct HGPlayerScreen: View {
     @AppStorage(HGNavMetrics.scaleKey) private var capsuleScale = 1.0
     @AppStorage(HGNavMetrics.posXKey) private var capsulePosX = -1.0
     @AppStorage(HGNavMetrics.posYKey) private var capsulePosY = -1.0
+    @AppStorage(HGNavMetrics.pickingKey) private var capsulePicking = false
     @AppStorage(HGTwoFingerChoice.upKey) private var twoUp = HGTwoFingerChoice.upDefault.rawValue
     @AppStorage(HGTwoFingerChoice.downKey) private var twoDown = HGTwoFingerChoice.downDefault.rawValue
     @State private var moreSub: MoreSub?
@@ -1107,6 +1108,9 @@ struct HGPlayerScreen: View {
             let wide = isLandscapeWindow
             m.append(HGNavMoreItem(id: "hg.more.rotate", title: wide ? "竖屏" : "横屏", icon: "rotate.right") { setOrientation(landscape: !wide) })
         }
+        m.append(HGNavMoreItem(id: "hg.more.move", title: "移动胶囊", icon: "hand.draw") {
+            capsulePicking = true
+        })
         if capsulePosX >= 0 || capsulePosY >= 0 {
             m.append(HGNavMoreItem(id: "hg.more.reset", title: "复位胶囊", icon: "arrow.uturn.backward") {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {

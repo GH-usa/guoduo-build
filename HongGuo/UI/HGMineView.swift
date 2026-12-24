@@ -841,6 +841,7 @@ struct HGMineSettings: View {
     @AppStorage(HGNavMetrics.enabledKey) private var capsuleOn = true
     @AppStorage(HGNavMetrics.scaleKey) private var capsuleScale = 1.0
     @AppStorage(HGNavMetrics.bgOpacityKey) private var capsuleOpacity = 1.0
+    @AppStorage(HGNavMetrics.pinnedKey) private var capsulePinned = false
     @AppStorage(HGNavMetrics.posXKey) private var capsulePosX = -1.0
     @AppStorage(HGNavMetrics.posYKey) private var capsulePosY = -1.0
     @AppStorage(HGNavPlacement.insetKey) private var navExtraInset = 0.0
@@ -963,13 +964,19 @@ struct HGMineSettings: View {
                     }
                     .accessibilityIdentifier("hg.settings.capsuleScale")
                 }
-                HGSettingRow(icon: "circle.lefthalf.filled", tint: HGTheme.settingOrange, title: "菜单胶囊透明度") {
+                HGSettingRow(icon: "circle.lefthalf.filled", tint: HGTheme.settingOrange, title: "菜单胶囊背景透明度") {
                     HStack(spacing: 8) {
-                        Slider(value: $capsuleOpacity, in: 0.3...1.0, step: 0.05).frame(width: 120)
-                        Text("\(Int((capsuleOpacity * 100).rounded()))%").monospacedDigit()
+                        Slider(value: Binding(get: { 1.0 - capsuleOpacity },
+                                              set: { capsuleOpacity = 1.0 - $0 }),
+                               in: 0.0...1.0, step: 0.05).frame(width: 120)
+                        Text("\(Int(((1.0 - capsuleOpacity) * 100).rounded()))%").monospacedDigit()
                             .foregroundStyle(HGTheme.textSecondary).frame(width: 38, alignment: .trailing)
                     }
                     .accessibilityIdentifier("hg.settings.capsuleOpacity")
+                }
+                HGSettingRow(icon: "pin.fill", tint: HGTheme.settingOrange, title: "固定胶囊位置") {
+                    Toggle("", isOn: $capsulePinned).labelsHidden()
+                        .accessibilityIdentifier("hg.settings.capsulePinned")
                 }
                 if capsulePosX >= 0 || capsulePosY >= 0 {
                     Button {
@@ -1006,7 +1013,7 @@ struct HGMineSettings: View {
                     .accessibilityIdentifier("hg.settings.twoDown")
                 }
             } header: { Text("播放菜单") } footer: {
-                Text("菜单是一根横胶囊：按住左右滑有放大镜，松手就点；整根胶囊可以直接拖到屏幕任意位置（位置会自动记住），点「…」弹出更多。大小和透明度在这里调，拖动后可用「复位胶囊位置」回到底部居中。")
+                Text("菜单是一根横胶囊：按住左右滑有放大镜，松手就点；点「…」弹出更多。要挪位置：手指压在胶囊上停住约 0.6 秒（会轻微震动并出现虚线框），再拖到想要的地方松手，位置自动记住。不想被误拖就打开「固定胶囊位置」；「复位胶囊位置」回到底部居中。背景透明度 100% 表示完全没有底色。")
             }
             .listRowBackground(HGTheme.groupedRow)
 

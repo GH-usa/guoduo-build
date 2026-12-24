@@ -15,6 +15,10 @@ enum HGNavMetrics {
     /// 拖动后的位置（相对屏幕宽高的比例，没拖动过 = -1）
     static let posXKey = "hg.nav.posX.v1"
     static let posYKey = "hg.nav.posY.v1"
+    /// 设置：固定胶囊位置（打开后长按不再拖动）
+    static let pinnedKey = "hg.nav.pinned.v1"
+    /// 正在「点一下放置胶囊」模式
+    static let pickingKey = "hg.nav.picking.v1"
 
     /// 用户调的大小
     static var scale: CGFloat {
@@ -29,6 +33,20 @@ enum HGNavMetrics {
     }
 
     /// 横版胶囊的厚度（高度）
+    /// 胶囊中心点（与 HGNavPlaced 的落点公式一致，拖动换算也走这里）
+    static func center(posX: Double, posY: Double, size: CGSize,
+                       safeBottom: CGFloat, capsuleWidth: CGFloat) -> CGPoint {
+        let halfH = width / 2
+        let halfW = capsuleWidth / 2
+        let defX = size.width / 2
+        let defY = size.height - safeBottom - 10 - halfH
+        let x = posX >= 0 ? posX * size.width : defX
+        let y = posY >= 0 ? posY * size.height : defY
+        let cx = min(max(x, halfW + 4), max(halfW + 4, size.width - halfW - 4))
+        let cy = min(max(y, halfH + 6), max(halfH + 6, size.height - halfH - 6))
+        return CGPoint(x: cx, y: cy)
+    }
+
     static var width: CGFloat { (50 * scale).rounded() }
     static let edge: CGFloat = 6
     /// 横版胶囊里每一格的宽度
@@ -351,6 +369,8 @@ struct HGNavCapsule: View {
     @AppStorage(HGNavMetrics.bgOpacityKey) private var bgAlpha = 1.0
     @AppStorage(HGNavMetrics.posXKey) private var posX = -1.0
     @AppStorage(HGNavMetrics.posYKey) private var posY = -1.0
+    @AppStorage(HGNavMetrics.pinnedKey) private var pinned = false
+    @AppStorage(HGNavMetrics.pickingKey) private var picking = false
     @State private var touch: Touch?
     @State private var moving = false
     @State private var dragOffset = CGSize.zero
@@ -439,14 +459,14 @@ struct HGNavCapsule: View {
         .modifier(DYNavTintGlass())
         .environment(\.colorScheme, .dark)
         .overlay { if let progress { HGNavProgressOverlay(read: progress, seeking: seeking) } }
-        .shadow(color: .black.opacity(0.24), radius: 10, y: 3)
+        .shadow(color: .black.opacity(0.24 * bgAlpha), radius: 10, y: 3)
         .contentShape(Capsule())
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { v in
                     if moving {
                         touch = nil
-                        dragOffset = v.translation
+                        dragOffset = pinned ? .zero : v.translation
                     } else {
                         touch = Touch(start: index(v.startLocation.x, items.count),
                                       current: index(v.location.x, items.count))
@@ -473,15 +493,29 @@ struct HGNavCapsule: View {
                 }
         )
         .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.34, maximumDistance: 24)
+            LongPressGesture(minimumDuration: 0.6, maximumDistance: 6)
                 .onEnded { _ in
-                    guard !moving else { return }
+                    guard !moving, !pinned else { return }
                     touch = nil
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     withAnimation(.spring(response: 0.26, dampingFraction: 0.72)) { moving = true }
                 }
         )
+        .overlay {
+            if moving {
+                Capsule().strokeBorder(Color.white.opacity(0.55),
+                                       style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
         .overlay(alignment: .top) { lens(items) }
+        .onChange(of: picking) { v in
+            if v {
+                touch = nil
+                withAnimation(.easeOut(duration: 0.16)) { moreOpen = false }
+            }
+        }
         .scaleEffect(moving ? 1.05 : (touch == nil ? 1 : 1.08), anchor: .center)
         .animation(.spring(response: 0.28, dampingFraction: 0.72), value: touch)
         .animation(.spring(response: 0.26, dampingFraction: 0.72), value: moving)
@@ -491,13 +525,17 @@ struct HGNavCapsule: View {
     /// 拖动结束：把落点的中线换算成屏幕比例存起来（HGNavPlaced 下次按这个摆）
     private func commitMove(_ t: CGSize) {
         let screen = UIScreen.main.bounds.size
-        guard screen.width > 40, screen.height > 40, baseFrame.width > 1 else { return }
+        guard screen.width > 40, screen.height > 40 else { return }
+        let cur = HGNavMetrics.center(posX: posX, posY: posY, size: screen,
+                                      safeBottom: HGNavPlacement.windowInsets.bottom,
+                                      capsuleWidth: capsuleWidth)
         let halfW = min(capsuleWidth / 2 + 4, screen.width / 2)
         let halfH = min(HGNavMetrics.width / 2 + 4, screen.height / 2)
-        var cx = baseFrame.midX + t.width
-        var cy = baseFrame.midY + t.height
+        var cx = cur.x + t.width
+        var cy = cur.y + t.height
         cx = min(max(cx, halfW), screen.width - halfW)
-        cy = min(max(cy, halfH + 10), screen.height - halfH - 10)
+        cy = min(max(cy, halfH + 6), screen.height - halfH - 6)
+        guard !pinned else { return }
         posX = Double(cx / screen.width)
         posY = Double(cy / screen.height)
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
@@ -814,6 +852,7 @@ struct HGNavPlaced: ViewModifier {
     @AppStorage(HGNavMetrics.posYKey) private var posY = -1.0
     @AppStorage(HGNavMetrics.scaleKey) private var scale = 1.0
     @AppStorage(HGNavMetrics.bgOpacityKey) private var bgOpacity = 1.0
+    @AppStorage(HGNavMetrics.pickingKey) private var picking = false
 
     func body(content: Content) -> some View {
         GeometryReader { g in
@@ -825,16 +864,58 @@ struct HGNavPlaced: ViewModifier {
             let defY = g.size.height - safe - 10 - lift - half
             let x = posX >= 0 ? posX * g.size.width : defX
             let y = posY >= 0 ? posY * g.size.height : defY
-            content
-                .position(
-                    x: min(max(x, half + 4), max(half + 4, g.size.width - half - 4)),
-                    y: min(max(y, half + 6), max(half + 6, g.size.height - half - 6))
-                )
-                .opacity(on ? 1 : 0)
-                .allowsHitTesting(on)
+            ZStack {
+                content
+                    .position(
+                        x: min(max(x, half + 4), max(half + 4, g.size.width - half - 4)),
+                        y: min(max(y, half + 6), max(half + 6, g.size.height - half - 6))
+                    )
+                    .opacity(on ? 1 : 0)
+                    .allowsHitTesting(on)
+                if picking {
+                    ZStack(alignment: .top) {
+                        Color.black.opacity(0.42)
+                            .contentShape(Rectangle())
+                            .gesture(
+                                SpatialTapGesture().onEnded { v in
+                                    let nx = min(max(v.location.x / max(g.size.width, 1), 0.06), 0.94)
+                                    let ny = min(max(v.location.y / max(g.size.height, 1), 0.06), 0.94)
+                                    posX = Double(nx)
+                                    posY = Double(ny)
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                    picking = false
+                                }
+                            )
+                        VStack(spacing: 6) {
+                            Text("点一下：菜单胶囊放到这里")
+                                .font(.subheadline.weight(.semibold))
+                            Text("点屏幕任意位置放置，点「取消」放弃")
+                                .font(.caption2).foregroundStyle(.white.opacity(0.72))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .padding(.top, 64)
+                        .allowsHitTesting(false)
+                        Button {
+                            picking = false
+                        } label: {
+                            Text("取消")
+                                .font(.footnote.weight(.semibold))
+                                .padding(.horizontal, 18).padding(.vertical, 8)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.trailing, 20).padding(.top, 24)
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
         }
         .ignoresSafeArea()
         .accessibilityHidden(!on)
+        .animation(.easeInOut(duration: 0.18), value: picking)
     }
 }
 
