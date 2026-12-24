@@ -2,7 +2,7 @@ name: build
 on:
   workflow_dispatch:
   push:
-    branches: [master]
+    branches: [master, v20]
 jobs:
   build:
     runs-on: macos-latest
