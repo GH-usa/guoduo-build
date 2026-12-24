@@ -6,18 +6,46 @@ import UIKit
 // 胶囊颜色、靠左 / 靠右在设置里改。点赞 / 评论 / 收藏放到底部一排（TikTok 摆法）。
 
 enum HGNavMetrics {
-    static let width: CGFloat = 50
+    /// 设置：显示 / 隐藏右下角胶囊
+    static let enabledKey = "hg.nav.enabled.v1"
+    /// 设置：胶囊大小（0.7 ~ 1.5，1 = 默认）
+    static let scaleKey = "hg.nav.scale.v1"
+    /// 设置：背景不透明度（0 = 全透明，1 = 原样）
+    static let bgOpacityKey = "hg.nav.bgOpacity.v1"
+    /// 拖动后的位置（相对屏幕宽高的比例，没拖动过 = -1）
+    static let posXKey = "hg.nav.posX.v1"
+    static let posYKey = "hg.nav.posY.v1"
+
+    /// 用户调的大小
+    static var scale: CGFloat {
+        let v = UserDefaults.standard.double(forKey: scaleKey)
+        let s = (v < 0.5 || v > 1.6) ? 1 : v
+        return CGFloat(min(1.5, max(0.7, s)))
+    }
+    /// 用户调的背景不透明度
+    static var bgOpacity: Double {
+        guard let v = UserDefaults.standard.object(forKey: bgOpacityKey) as? Double else { return 1 }
+        return min(1, max(0, v))
+    }
+
+    /// 横版胶囊的厚度（高度）
+    static var width: CGFloat { (50 * scale).rounded() }
     static let edge: CGFloat = 6
-    static let itemHeight: CGFloat = 36
-    static let padding: CGFloat = 4
-    static let moreTile: CGFloat = 70
-    static let bubbleTail: CGFloat = 12
-    static let bubbleTailBottom: CGFloat = 34
+    /// 横版胶囊里每一格的宽度
+    static var itemHeight: CGFloat { (36 * scale).rounded() }
+    static var padding: CGFloat { 4 * scale }
+    static var moreTile: CGFloat { 70 * scale }
+    static var glyphSize: CGFloat { 19 * scale }
+    static var bubbleTail: CGFloat { 12 * scale }
+    static var bubbleTailBottom: CGFloat { 34 * scale }
     /// 黑色档的玻璃着色浓度（DouDuo DYConceptMetrics.navTint）
     static let blackTint: Double = 0.45
     /// 设置「菜单栏位置」：胶囊靠左
     static let leftKey = "hg.player.capsuleLeft.v1"
-    static func height(items: Int) -> CGFloat { itemHeight * CGFloat(items) + padding * 2 }
+    /// 横版胶囊整条宽度：格子宽 × 数量 + 两端 padding
+    static func width(items: Int) -> CGFloat { itemHeight * CGFloat(items) + padding * 2 }
+    /// 旧接口（竖版时是整条高度），横版后就是厚度
+    static func height(items: Int) -> CGFloat { width }
 }
 
 // MARK: - 胶囊颜色（DouDuo DYNavTint）
@@ -125,34 +153,42 @@ enum DYNavTint: String, CaseIterable, Identifiable {
 struct DYNavTintGlass: ViewModifier {
     @AppStorage(DYNavTint.key) private var raw = DYNavTint.black.rawValue
     @AppStorage(DYNavTint.customKey) private var custom = DYNavTint.defaultCustom
+    @AppStorage(HGNavMetrics.bgOpacityKey) private var bgOpacity = 1.0
 
     func body(content: Content) -> some View {
         let t = DYNavTint(rawValue: raw) ?? .black
+        let bg = min(1, max(0, bgOpacity))
         switch t {
         case .clear:
-            content.ddMediaGlassCapsule()
+            content.hgTintedGlass(nil, in: Capsule(), alpha: bg)
         case .rainbow:
             content
                 .background(LinearGradient(colors: DYNavTint.rainbowColors, startPoint: .top, endPoint: .bottom)
-                    .opacity(0.55), in: Capsule())
-                .hgTintedGlass(nil, in: Capsule())
+                    .opacity(0.55 * bg), in: Capsule())
+                .hgTintedGlass(nil, in: Capsule(), alpha: bg)
         default:
             let outline = t.needsOutline(custom: custom)
             content
-                .hgTintedGlass((t.solid(custom: custom) ?? .black).opacity(t.tintOpacity), in: Capsule())
-                .overlay { if outline { Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75) } }
-                .shadow(color: Color.white.opacity(outline ? 0.12 : 0), radius: 6)
+                .hgTintedGlass((t.solid(custom: custom) ?? .black).opacity(t.tintOpacity), in: Capsule(), alpha: bg)
+                .overlay { if outline && bg > 0.02 { Capsule().strokeBorder(Color.white.opacity(0.22 * bg), lineWidth: 0.75) } }
+                .shadow(color: Color.white.opacity(outline ? 0.12 * bg : 0), radius: 6)
         }
     }
 }
 
 extension View {
-    /// 着色玻璃：iOS 26 液态玻璃；老系统退到材质 + 颜色
-    @ViewBuilder func hgTintedGlass<S: Shape>(_ tint: Color?, in shape: S) -> some View {
-        if #available(iOS 26.0, *) {
+    /// 着色玻璃：iOS 26 液态玻璃；老系统退到材质 + 颜色。alpha = 背景不透明度（0 就完全不画底）
+    @ViewBuilder func hgTintedGlass<S: Shape>(_ tint: Color?, in shape: S, alpha: Double = 1) -> some View {
+        if alpha <= 0.01 {
+            self
+        } else if #available(iOS 26.0, *), alpha >= 0.995 {
             if let tint { self.glassEffect(.regular.tint(tint), in: shape) } else { self.glassEffect(.regular, in: shape) }
         } else {
-            self.background { shape.fill(.ultraThinMaterial).overlay(shape.fill(tint ?? .clear)) }
+            self.background {
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(tint ?? .clear))
+                    .opacity(alpha)
+            }
         }
     }
 }
@@ -301,192 +337,357 @@ struct HGNavCapsule: View {
     let entries: [HGNavEntry]
     let moreItems: [HGNavMoreItem]
     @Binding var moreOpen: Bool
-    var title: String = "更多"
+    var title = "更多"
     var onLeft = false
-    /// 设了就不弹面板：「更多」直接调它（首页等普通页 = 打开设置）
     var onMore: (() -> Void)? = nil
-    /// 播放页：进度画在胶囊玻璃边上（DouDuo 概念模式）
     var progress: (() -> Double)? = nil
     var seeking = false
-    @AppStorage(DYNavTint.key) private var navTintRaw = DYNavTint.black.rawValue
-    @AppStorage(DYNavTint.customKey) private var navTintCustom = DYNavTint.defaultCustom
-    @GestureState private var touch: Touch?
+
     private struct Touch: Equatable { var start: Int; var current: Int }
 
-    private var all: [HGNavEntry] {
-        entries + [HGNavEntry(id: "more", title: "更多", icon: "ellipsis", selected: moreOpen,
-                              action: { if let onMore { onMore() } else { set(!moreOpen) } })]
-    }
+    @AppStorage(DYNavTint.key) private var navTintRaw = DYNavTint.black.rawValue
+    @AppStorage(DYNavTint.customKey) private var navTintCustom = DYNavTint.defaultCustom
+    @AppStorage(HGNavMetrics.scaleKey) private var sizeScale = 1.0
+    @AppStorage(HGNavMetrics.bgOpacityKey) private var bgAlpha = 1.0
+    @AppStorage(HGNavMetrics.posXKey) private var posX = -1.0
+    @AppStorage(HGNavMetrics.posYKey) private var posY = -1.0
+    @State private var touch: Touch?
+    @State private var moving = false
+    @State private var dragOffset = CGSize.zero
+    @State private var baseFrame: CGRect = .zero
+
     private var navGlyph: Color {
         (DYNavTint(rawValue: navTintRaw) ?? .black).prefersDarkGlyph(custom: navTintCustom) ? .black : .white
     }
     private var glyphShadow: Bool { (DYNavTint(rawValue: navTintRaw) ?? .black) == .rainbow }
 
+    private var list: [HGNavEntry] {
+        var out = entries
+        if !moreItems.isEmpty {
+            out.append(HGNavEntry(id: "more", title: title, icon: "ellipsis", selected: moreOpen,
+                                  action: { set(!moreOpen) }))
+        }
+        return out
+    }
+
+    /// 横胶囊整条宽度
+    private var capsuleWidth: CGFloat { HGNavMetrics.width(items: list.count) }
+    /// 面板宽度（3 列格子 + 内边距）
+    private var panelWidth: CGFloat { HGNavMetrics.moreTile * 3 + 6 * 2 + 28 }
+
+    private func set(_ open: Bool) {
+        if open { onMore?() }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.84)) { moreOpen = open }
+    }
+
+    // MARK: 自由摆放
+
+    /// 拖到屏幕上半时，「更多」面板翻到胶囊下面
+    private var panelBelow: Bool { posY > 0 && posY < 0.46 }
+    /// 胶囊在屏幕左半边时，面板改左对齐，避免出屏
+    private var panelOnLeft: Bool { posX > 0 ? posX < 0.45 : onLeft }
+    private var panelAlignment: Alignment {
+        // 面板在上：贴胶囊上沿往下展开再整体上移；在下：贴下沿再下移
+        if panelBelow { return panelOnLeft ? .bottomLeading : .bottomTrailing }
+        return panelOnLeft ? .topLeading : .topTrailing
+    }
+
+    /// 「更多」格中心：距胶囊右端的距离
+    private var moreCenterFromTrailing: CGFloat { HGNavMetrics.padding + HGNavMetrics.itemHeight / 2 }
+
+    /// 尖角中心距面板右端的距离（跟着「更多」格走）
+    private var tailFromTrailing: CGFloat {
+        var x = moreCenterFromTrailing
+        if panelOnLeft { x = panelWidth - (capsuleWidth - moreCenterFromTrailing) }
+        return min(panelWidth - 28, max(28, x))
+    }
+
     var body: some View {
-        capsule
-            .overlay(alignment: onLeft ? .bottomLeading : .bottomTrailing) {
+        let _ = (sizeScale, bgAlpha, posX, posY)   // 大小 / 透明度 / 位置一改就重画
+        return capsule
+            .background(
+                GeometryReader { g in
+                    Color.clear.preference(key: HGNavFrameKey.self, value: g.frame(in: .global))
+                }
+            )
+            .onPreferenceChange(HGNavFrameKey.self) { f in
+                if !moving, f.width > 1 { baseFrame = f }
+            }
+            .offset(dragOffset)
+            .overlay(alignment: panelAlignment) {
                 if moreOpen {
                     panel
                         .fixedSize()
-                        .padding(.bottom, HGNavMetrics.padding + HGNavMetrics.itemHeight / 2 - HGNavMetrics.bubbleTailBottom)
-                        .offset(x: onLeft ? HGNavMetrics.width + 4 : -(HGNavMetrics.width + 4))
-                        .transition(.asymmetric(
-                            insertion: .scale(scale: 0.1, anchor: onLeft ? .bottomLeading : .bottomTrailing).combined(with: .opacity),
-                            removal: .scale(scale: 0.3, anchor: onLeft ? .bottomLeading : .bottomTrailing).combined(with: .opacity)))
+                        .offset(y: panelBelow ? HGNavMetrics.width + 6 : -(HGNavMetrics.width + 6))
+                        .transition(.scale(scale: 0.88, anchor: panelBelow ? .top : .bottom).combined(with: .opacity))
                 }
             }
-            .sensoryFeedback(trigger: moreOpen) { _, open in open ? .impact(weight: .medium, intensity: 0.8) : .impact(weight: .light, intensity: 0.5) }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("hg.navCapsule")
+            .animation(.spring(response: 0.32, dampingFraction: 0.84), value: moreOpen)
     }
 
-    private func set(_ open: Bool) {
-        guard open != moreOpen else { return }
-        withAnimation(open ? .spring(response: 0.34, dampingFraction: 0.55) : .easeIn(duration: 0.16)) { moreOpen = open }
-    }
+    // MARK: 胶囊本体
 
     private var capsule: some View {
-        let list = all
-        return VStack(spacing: 0) {
-            ForEach(list.indices, id: \.self) { i in cell(list[i], index: i) }
+        let items = list
+        return HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, e in
+                cell(e, index: i)
+            }
         }
-        .padding(.vertical, HGNavMetrics.padding)
-        .frame(width: HGNavMetrics.width)
+        .padding(.horizontal, HGNavMetrics.padding)
+        .frame(width: capsuleWidth, height: HGNavMetrics.width)
         .modifier(DYNavTintGlass())
         .environment(\.colorScheme, .dark)
-        .overlay {
-            if let progress { HGNavProgressOverlay(read: progress, seeking: seeking) }
-        }
+        .overlay { if let progress { HGNavProgressOverlay(read: progress, seeking: seeking) } }
+        .shadow(color: .black.opacity(0.24), radius: 10, y: 3)
+        .contentShape(Capsule())
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
-                .updating($touch) { v, state, _ in
-                    state = Touch(start: index(v.startLocation.y, list.count), current: index(v.location.y, list.count))
+                .onChanged { v in
+                    if moving {
+                        touch = nil
+                        dragOffset = v.translation
+                    } else {
+                        touch = Touch(start: index(v.startLocation.x, items.count),
+                                      current: index(v.location.x, items.count))
+                    }
                 }
                 .onEnded { v in
-                    let from = index(v.startLocation.y, list.count), to = index(v.location.y, list.count)
-                    guard from != to, abs(v.location.x - HGNavMetrics.width / 2) < 70 else { return }
-                    list[to].action()
+                    let from = index(v.startLocation.x, items.count)
+                    let to = index(v.location.x, items.count)
+                    let wasMoving = moving
+                    moving = false
+                    touch = nil
+                    let t = v.translation
+                    dragOffset = .zero
+                    if wasMoving {
+                        commitMove(t)
+                        return
+                    }
+                    let dx = abs(t.width), dy = abs(t.height)
+                    if from == to {
+                        if dx < 12, dy < 12, items.indices.contains(to) { items[to].action() }
+                    } else if dx > 12, dy < 46, items.indices.contains(to) {
+                        items[to].action()
+                    }
                 }
         )
-        .overlay(alignment: onLeft ? .topLeading : .topTrailing) { lens(list) }
-        .scaleEffect(touch == nil ? 1 : 1.1, anchor: onLeft ? .bottomLeading : .bottomTrailing)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.34, maximumDistance: 24)
+                .onEnded { _ in
+                    guard !moving else { return }
+                    touch = nil
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    withAnimation(.spring(response: 0.26, dampingFraction: 0.72)) { moving = true }
+                }
+        )
+        .overlay(alignment: .top) { lens(items) }
+        .scaleEffect(moving ? 1.05 : (touch == nil ? 1 : 1.08), anchor: .center)
         .animation(.spring(response: 0.28, dampingFraction: 0.72), value: touch)
+        .animation(.spring(response: 0.26, dampingFraction: 0.72), value: moving)
         .sensoryFeedback(.selection, trigger: touch?.current)
     }
 
-    private func index(_ y: CGFloat, _ n: Int) -> Int {
-        min(n - 1, max(0, Int((y - HGNavMetrics.padding) / HGNavMetrics.itemHeight)))
+    /// 拖动结束：把落点的中线换算成屏幕比例存起来（HGNavPlaced 下次按这个摆）
+    private func commitMove(_ t: CGSize) {
+        let screen = UIScreen.main.bounds.size
+        guard screen.width > 40, screen.height > 40, baseFrame.width > 1 else { return }
+        let halfW = min(capsuleWidth / 2 + 4, screen.width / 2)
+        let halfH = min(HGNavMetrics.width / 2 + 4, screen.height / 2)
+        var cx = baseFrame.midX + t.width
+        var cy = baseFrame.midY + t.height
+        cx = min(max(cx, halfW), screen.width - halfW)
+        cy = min(max(cy, halfH + 10), screen.height - halfH - 10)
+        posX = Double(cx / screen.width)
+        posY = Double(cy / screen.height)
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
     }
 
-    @ViewBuilder private func cell(_ e: HGNavEntry, index i: Int) -> some View {
-        Button(action: e.action) {
-            Image(systemName: e.icon)
-                .font(.system(size: 19, weight: e.selected ? .semibold : .regular, design: .rounded))
-                .foregroundStyle(navGlyph.opacity(e.selected ? 1 : 0.62))
-                .shadow(color: .black.opacity(glyphShadow ? 0.5 : 0), radius: 1.5, y: 0.5)
-                .opacity(touch?.current == i ? 0 : 1)
-                .frame(width: HGNavMetrics.width, height: HGNavMetrics.itemHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(e.title)
-        .accessibilityIdentifier("hg.nav.\(e.id)")
+    private func index(_ x: CGFloat, _ n: Int) -> Int {
+        guard n > 0 else { return 0 }
+        let p = (x - HGNavMetrics.padding) / max(1, HGNavMetrics.itemHeight)
+        return min(n - 1, max(0, Int(floor(p))))
     }
 
-    /// 放大镜：指下那格的图标放大在玻璃圆里，旁边一块文字
-    @ViewBuilder private func lens(_ list: [HGNavEntry]) -> some View {
-        if let t = touch {
-            let e = list[t.current]
+    private func cell(_ e: HGNavEntry, index i: Int) -> some View {
+        Image(systemName: e.icon)
+            .font(.system(size: max(11, HGNavMetrics.glyphSize), weight: e.selected ? .semibold : .regular, design: .rounded))
+            .foregroundStyle(navGlyph.opacity(e.selected ? 1 : 0.72))
+            .shadow(color: .black.opacity(glyphShadow || bgAlpha < 0.5 ? 0.45 : 0), radius: 2, y: 1)
+            .frame(width: HGNavMetrics.itemHeight, height: HGNavMetrics.width)
+            .contentShape(Rectangle())
+            .opacity(touch?.current == i ? 0.001 : 1)
+            .accessibilityLabel(e.title)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { e.action() }
+            .accessibilityIdentifier("hg.nav.\(e.id)")
+    }
+
+    // MARK: 放大镜（横版：悬在胶囊上方，跟着手指出格）
+
+    @ViewBuilder private func lens(_ items: [HGNavEntry]) -> some View {
+        if let t = touch, items.indices.contains(t.current) {
+            let e = items[t.current]
             let d: CGFloat = 54
             HStack(spacing: 6) {
-                if onLeft { lensIcon(e, d: d); lensTitle(e) } else { lensTitle(e); lensIcon(e, d: d) }
+                lensIcon(e, d: d)
+                lensTitle(e)
             }
             .environment(\.colorScheme, .dark)
-            .offset(x: onLeft ? -(d - HGNavMetrics.width) / 2 + 2 : (d - HGNavMetrics.width) / 2 - 2,
-                    y: HGNavMetrics.padding + HGNavMetrics.itemHeight * (CGFloat(t.current) + 0.5) - d / 2)
+            .offset(x: HGNavMetrics.padding + HGNavMetrics.itemHeight * (CGFloat(t.current) + 0.5) - capsuleWidth / 2,
+                    y: -d - 12)
             .allowsHitTesting(false)
-            .transition(.scale(scale: 0.6, anchor: onLeft ? .leading : .trailing).combined(with: .opacity))
             .accessibilityHidden(true)
         }
     }
 
-    private func lensTitle(_ e: HGNavEntry) -> some View {
-        Text(e.title)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .fixedSize()
-            .padding(.horizontal, 12).frame(height: 32)
-            .hgTintedGlass(Color.black.opacity(0.6), in: Capsule())
-    }
-
     private func lensIcon(_ e: HGNavEntry, d: CGFloat) -> some View {
         Image(systemName: e.icon)
-            .font(.system(size: 30, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white)
+            .font(.system(size: d * 0.4, weight: .semibold, design: .rounded))
+            .foregroundStyle(navGlyph)
             .frame(width: d, height: d)
-            .hgTintedGlass(nil, in: Circle())
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.45), lineWidth: 1))
+            .background(Circle().fill((DYNavTint(rawValue: navTintRaw) ?? .black).solid(custom: navTintCustom) ?? Color.black)
+                .overlay(Circle().fill(.ultraThinMaterial).opacity(0.35)))
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.18)))
     }
 
-    /// 「更多」玻璃对话框：三列图标格，尖角指向「更多」那格
+    private func lensTitle(_ e: HGNavEntry) -> some View {
+        Text(e.title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(navGlyph)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .hgTintedGlass((DYNavTint(rawValue: navTintRaw) ?? .black).solid(custom: navTintCustom),
+                           in: Capsule(), alpha: HGNavMetrics.bgOpacity)
+    }
+
+    // MARK: 更多面板（横胶囊上方 / 下方，尖角指着「更多」格）
+
     private var panel: some View {
         let columns = Array(repeating: GridItem(.fixed(HGNavMetrics.moreTile), spacing: 6), count: 3)
         return VStack(alignment: .trailing, spacing: 10) {
-            HStack {
-                Text(title).font(.headline).foregroundStyle(.white).lineLimit(1)
-                Spacer()
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.86))
+                Spacer(minLength: 0)
                 Button { set(false) } label: {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(DDMedia.onMediaSecondary)
-                        .frame(width: 30, height: 30).contentShape(Circle())
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Color.white.opacity(0.12)))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("收起")
                 .accessibilityIdentifier("hg.nav.more.close")
             }
-            .padding(.leading, 6)
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(moreItems) { item in tile(item) }
+            LazyVGrid(columns: columns, alignment: .trailing, spacing: 8) {
+                ForEach(moreItems) { item in
+                    tile(item)
+                }
             }
         }
         .padding(14)
-        .padding(onLeft ? .leading : .trailing, HGNavMetrics.bubbleTail)
-        .frame(width: HGNavMetrics.moreTile * 3 + 6 * 2 + 28 + HGNavMetrics.bubbleTail)
+        .padding(panelBelow ? .top : .bottom, HGNavMetrics.bubbleTail)
+        .frame(width: panelWidth)
         .hgTintedGlass(Color.black.opacity(0.6),
-                       in: DYSpeechBubble(radius: 26, tail: HGNavMetrics.bubbleTail,
-                                          tailBottom: HGNavMetrics.bubbleTailBottom, tailOnLeading: onLeft))
+                       in: HGBubbleTail(radius: 26, tail: HGNavMetrics.bubbleTail,
+                                        tailFromTrailing: tailFromTrailing, pointsUp: panelBelow),
+                       alpha: HGNavMetrics.bgOpacity)
         .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("hg.nav.morePanel")
+        .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
     }
 
     private func tile(_ item: HGNavMoreItem) -> some View {
-        let on = item.isOn == true
-        let accent = HGTheme.accent
-        return Button {
-            if item.closes { set(false) }
+        Button {
             item.action()
+            if item.closes { set(false) }
         } label: {
             VStack(spacing: 6) {
-                Image(systemName: item.icon)
-                    .font(.system(size: 20, weight: .medium, design: .rounded))
-                    .foregroundStyle(on ? accent : .white)
-                    .frame(width: 46, height: 46)
-                    .background(Circle().fill(on ? accent.opacity(0.22) : Color.white.opacity(0.1)))
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: item.icon)
+                        .font(.system(size: 19 * HGNavMetrics.scale, weight: .regular, design: .rounded))
+                        .foregroundStyle(item.isOn == true ? Color.white : Color.white.opacity(0.88))
+                        .frame(width: 44 * HGNavMetrics.scale, height: 44 * HGNavMetrics.scale)
+                        .background(RoundedRectangle(cornerRadius: 12 * HGNavMetrics.scale, style: .continuous)
+                            .fill(Color.white.opacity(item.isOn == true ? 0.22 : 0.08)))
+                    if let on = item.isOn {
+                        Circle()
+                            .fill(on ? Color.green : Color.white.opacity(0.25))
+                            .frame(width: 7, height: 7)
+                            .padding(5)
+                    }
+                }
                 Text(item.title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.white.opacity(on ? 1 : 0.85))
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.white.opacity(item.isOn == false ? 0.55 : 0.9))
+                    .lineLimit(1)
             }
-            .frame(width: HGNavMetrics.moreTile, height: 74)
+            .frame(width: HGNavMetrics.moreTile)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: item.isOn)
-        .accessibilityLabel(item.title)
-        .accessibilityValue(item.isOn.map { $0 ? "开" : "关" } ?? "")
-        .accessibilityIdentifier(item.id)
+        .accessibilityIdentifier("hg.nav.more.\(item.id)")
     }
+}
+
+/// 横胶囊「更多」面板的对话框：主体 + 底部（或顶部）一个弯尖角
+struct HGBubbleTail: Shape {
+    var radius: CGFloat = 26
+    var tail: CGFloat = 12
+    /// 尖角中心距矩形右端的距离
+    var tailFromTrailing: CGFloat = 22
+    /// true = 尖角朝上（面板在胶囊下面）
+    var pointsUp = false
+
+    func path(in rect: CGRect) -> Path {
+        let bodyY = pointsUp ? rect.minY + tail : rect.minY
+        let body = CGRect(x: rect.minX, y: bodyY, width: rect.width, height: rect.height - tail)
+        let r = max(0, min(radius, body.width / 2, body.height / 2))
+        let half: CGFloat = 10
+        let cx = min(max(rect.maxX - tailFromTrailing, body.minX + r + half + 2), body.maxX - r - half - 2)
+        var p = Path()
+        p.move(to: CGPoint(x: body.minX + r, y: body.minY))
+        if pointsUp {
+            p.addLine(to: CGPoint(x: cx - half, y: body.minY))
+            p.addQuadCurve(to: CGPoint(x: cx + 3, y: rect.minY), control: CGPoint(x: cx - 2, y: body.minY - tail * 0.45))
+            p.addQuadCurve(to: CGPoint(x: cx + half, y: body.minY), control: CGPoint(x: cx + half - 1, y: body.minY - tail * 0.35))
+            p.addLine(to: CGPoint(x: body.maxX - r, y: body.minY))
+        } else {
+            p.addLine(to: CGPoint(x: body.maxX - r, y: body.minY))
+        }
+        p.addArc(center: CGPoint(x: body.maxX - r, y: body.minY + r), radius: r,
+                 startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        p.addLine(to: CGPoint(x: body.maxX, y: body.maxY - r))
+        p.addArc(center: CGPoint(x: body.maxX - r, y: body.maxY - r), radius: r,
+                 startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        if pointsUp {
+            p.addLine(to: CGPoint(x: body.minX + r, y: body.maxY))
+            p.addArc(center: CGPoint(x: body.minX + r, y: body.maxY - r), radius: r,
+                     startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+            p.addLine(to: CGPoint(x: body.minX, y: body.minY + r))
+            p.addArc(center: CGPoint(x: body.minX + r, y: body.minY + r), radius: r,
+                     startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        } else {
+            p.addLine(to: CGPoint(x: cx + half, y: body.maxY))
+            p.addQuadCurve(to: CGPoint(x: cx - 3, y: rect.maxY), control: CGPoint(x: cx + 2, y: body.maxY + tail * 0.45))
+            p.addQuadCurve(to: CGPoint(x: cx - half, y: body.maxY), control: CGPoint(x: cx - half + 1, y: body.maxY + tail * 0.35))
+            p.addLine(to: CGPoint(x: body.minX + r, y: body.maxY))
+            p.addArc(center: CGPoint(x: body.minX + r, y: body.maxY - r), radius: r,
+                     startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+            p.addLine(to: CGPoint(x: body.minX, y: body.minY + r))
+            p.addArc(center: CGPoint(x: body.minX + r, y: body.minY + r), radius: r,
+                     startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct HGNavFrameKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
 }
 
 /// 漫画对话框：圆角矩形 + 一侧一个弯弯的尖角（DouDuo DYSpeechBubble）
@@ -599,19 +800,41 @@ enum HGNavPlacement {
     }
     /// 内容要给胶囊让出的宽度（胶囊外沿 + 8pt 缝）
     @MainActor static func reserve(left: Bool) -> CGFloat {
-        centerFromEdge(left: left) + HGNavMetrics.width / 2 + 8
+        // 胶囊改成浮在底部之后，左右不再需要给竖栏留宽，只留常规边距
+        DDMedia.chromeSidePadding + 10
     }
 }
 
+/// 摆位：横胶囊默认在底部居中，拖动过一次之后按存下来的屏幕比例落点。
 struct HGNavPlaced: ViewModifier {
     let onLeft: Bool
-    @AppStorage(HGNavPlacement.insetKey) private var extra = 0.0   // 设置一改就重排
+    var lift: CGFloat = 0          // 需要避开底部系统标签栏时传高一些
+    @AppStorage(HGNavMetrics.enabledKey) private var on = true
+    @AppStorage(HGNavMetrics.posXKey) private var posX = -1.0
+    @AppStorage(HGNavMetrics.posYKey) private var posY = -1.0
+    @AppStorage(HGNavMetrics.scaleKey) private var scale = 1.0
+    @AppStorage(HGNavMetrics.bgOpacityKey) private var bgOpacity = 1.0
+
     func body(content: Content) -> some View {
-        content
-            .padding(onLeft ? .leading : .trailing, HGNavPlacement.centerFromEdge(left: onLeft) - HGNavMetrics.width / 2)
-            .padding(.bottom, HGNavPlacement.bottom)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: onLeft ? .bottomLeading : .bottomTrailing)
-            .ignoresSafeArea()
+        GeometryReader { g in
+            let w = HGNavMetrics.width          // 已按设置里的「大小」缩放
+            _ = scale + bgOpacity                // 设置一改就重排
+            let half = w / 2
+            let safe = HGNavPlacement.windowInsets.bottom
+            let defX = g.size.width / 2
+            let defY = g.size.height - safe - 10 - lift - half
+            let x = posX >= 0 ? posX * g.size.width : defX
+            let y = posY >= 0 ? posY * g.size.height : defY
+            content
+                .position(
+                    x: min(max(x, half + 4), max(half + 4, g.size.width - half - 4)),
+                    y: min(max(y, half + 6), max(half + 6, g.size.height - half - 6))
+                )
+                .opacity(on ? 1 : 0)
+                .allowsHitTesting(on)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(!on)
     }
 }
 

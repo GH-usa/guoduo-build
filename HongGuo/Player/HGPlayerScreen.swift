@@ -101,6 +101,10 @@ struct HGPlayerScreen: View {
     /// Duo 外屏竖屏没铺满时画面往左挪的量（按集）
     @State private var leftShift: [String: CGFloat] = [:]
     @AppStorage(HGNavMetrics.leftKey) private var capsuleLeft = false
+    @AppStorage(HGNavMetrics.enabledKey) private var capsuleOn = true
+    @AppStorage(HGNavMetrics.scaleKey) private var capsuleScale = 1.0
+    @AppStorage(HGNavMetrics.posXKey) private var capsulePosX = -1.0
+    @AppStorage(HGNavMetrics.posYKey) private var capsulePosY = -1.0
     @AppStorage(HGTwoFingerChoice.upKey) private var twoUp = HGTwoFingerChoice.upDefault.rawValue
     @AppStorage(HGTwoFingerChoice.downKey) private var twoDown = HGTwoFingerChoice.downDefault.rawValue
     @State private var moreSub: MoreSub?
@@ -789,11 +793,6 @@ struct HGPlayerScreen: View {
         // 极简：菜单栏不变；标题平时隐藏（暂停 / 按住返回键时显示），进度条画成返回键外圈
         let paused = pausedByUser
         let showInfo = !minimal || peek || paused
-        // 矮屏（外屏横屏只有 ~466pt 高）：菜单栏整列放不下会顶出屏幕上沿 →
-        // 先把栏底的 56 让出来（栏往下移），还不够再整列等比缩小，保证返回键到「更多」全在屏内
-        let fit = railFit(backOnRail: backOnRail)
-        // 往下推躲信号圈：只在 Duo 外屏竖屏（信号圈伸得深）；展开 / 横屏照 DouDuo 不推
-        let push = outerPortrait ? max(0, (max(safeTop, 12) + statusClearance) - railTopY) : 0
         return ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
@@ -813,10 +812,9 @@ struct HGPlayerScreen: View {
                 tikTokBar
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, capsuleLeft ? HGNavPlacement.reserve(left: true) : DDMedia.chromeSidePadding)
-            .padding(.trailing, capsuleLeft ? DDMedia.chromeSidePadding : HGNavPlacement.reserve(left: false))
-            .padding(.leading, islandDodge.leading)
-            .padding(.bottom, max(safeBottom - 12, 12))
+            .padding(.leading, DDMedia.chromeSidePadding + islandDodge.leading)
+            .padding(.trailing, DDMedia.chromeSidePadding + islandDodge.trailing)
+            .padding(.bottom, max(safeBottom - 12, 12) + (capsuleOn ? HGNavMetrics.width + 10 : 0))
             // 「更多」开着：点菜单以外任何地方都收起（这一下只收菜单，不传给视频）
             if navMoreOpen {
                 Color.clear
@@ -842,14 +840,9 @@ struct HGPlayerScreen: View {
               let win = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow,
               let island = HGCameraCutout.islandInWindow() else { return (0, 0) }
         let w = win.bounds.width
-        // 菜单栏右沿 = 屏宽 − 12 + 栏自己的横向偏移（紧凑 −9；展开按系统右侧栏往右挪）
-        let xoff = DYDuoMetrics.actionRailHorizontalOffset(
-            isRegular: hSize == .regular, trailingInset: systemColumnInset,
-            columnWidth: DDMedia.actionColumnWidth, outerPadding: DDMedia.chromeSidePadding,
-            opticalLeadingInset: 6) - (hSize == .compact ? 9 : 0)
-        let railRight = w - DDMedia.chromeSidePadding + xoff
+        // 胶囊改成浮在底部，灵动岛只需让开自己的宽度，不再按右侧栏算
         if island.midX > w / 2 {
-            return (0, max(0, railRight - (island.minX - 8)))
+            return (0, max(0, w - island.minX + 8 - DDMedia.chromeSidePadding))
         } else {
             return (max(0, island.maxX + 8 - DDMedia.chromeSidePadding), 0)
         }
@@ -1036,7 +1029,7 @@ struct HGPlayerScreen: View {
             }
             .padding(.horizontal, DDMedia.chromeSidePadding).padding(.top, safeTop)
             Spacer()
-            if !consoleShown { progressBar.padding(.bottom, 12) }
+            if !consoleShown { progressBar.padding(.bottom, capsuleOn ? HGNavMetrics.width + 16 : 12) }
         }
     }
 
@@ -1114,10 +1107,14 @@ struct HGPlayerScreen: View {
             let wide = isLandscapeWindow
             m.append(HGNavMoreItem(id: "hg.more.rotate", title: wide ? "竖屏" : "横屏", icon: "rotate.right") { setOrientation(landscape: !wide) })
         }
-        m.append(HGNavMoreItem(id: "hg.more.side", title: capsuleLeft ? "菜单靠右" : "菜单靠左",
-                               icon: capsuleLeft ? "sidebar.right" : "sidebar.left") {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { capsuleLeft.toggle() }
-        })
+        if capsulePosX >= 0 || capsulePosY >= 0 {
+            m.append(HGNavMoreItem(id: "hg.more.reset", title: "复位胶囊", icon: "arrow.uturn.backward") {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    capsulePosX = -1; capsulePosY = -1
+                }
+                flash("胶囊已回到底部居中")
+            })
+        }
         if feed == nil { m.append(HGNavMoreItem(id: "hg.more.back", title: "返回", icon: "chevron.backward") { goBack() }) }
         return m
     }

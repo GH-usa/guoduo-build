@@ -838,7 +838,11 @@ struct HGMineSettings: View {
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
     @AppStorage(HGImmersive.autoKey) private var autoImmersive = true
     @AppStorage(HGCameraCutout.key) private var cameraRing = true
-    @AppStorage(HGNavMetrics.leftKey) private var capsuleLeft = false
+    @AppStorage(HGNavMetrics.enabledKey) private var capsuleOn = true
+    @AppStorage(HGNavMetrics.scaleKey) private var capsuleScale = 1.0
+    @AppStorage(HGNavMetrics.bgOpacityKey) private var capsuleOpacity = 1.0
+    @AppStorage(HGNavMetrics.posXKey) private var capsulePosX = -1.0
+    @AppStorage(HGNavMetrics.posYKey) private var capsulePosY = -1.0
     @AppStorage(HGNavPlacement.insetKey) private var navExtraInset = 0.0
     @State private var gestureGuide = false
     @AppStorage(DYNavTint.key) private var navTintRaw = DYNavTint.black.rawValue
@@ -946,21 +950,39 @@ struct HGMineSettings: View {
                     }
                 }
                 .accessibilityIdentifier("hg.settings.navTint")
-                HGSettingRow(icon: "sidebar.squares.right", tint: HGTheme.settingOrange, title: "菜单栏位置") {
-                    Picker("菜单栏位置", selection: $capsuleLeft) {
-                        Text("右下").tag(false)
-                        Text("左下").tag(true)
-                    }
-                    .pickerStyle(.segmented).frame(width: 120)
-                    .accessibilityIdentifier("hg.settings.capsuleSide")
+                HGSettingRow(icon: "capsule.portrait.fill", tint: HGTheme.settingOrange, title: "显示菜单胶囊") {
+                    Toggle("", isOn: $capsuleOn)
+                        .labelsHidden()
+                        .accessibilityIdentifier("hg.settings.capsuleOn")
                 }
-                // 展开 / 直板机竖屏时右侧状态胶囊会压住下胶囊：往里收一点
-                HGSettingRow(icon: "arrow.left.to.line", tint: HGTheme.settingOrange, title: "下胶囊离边") {
+                HGSettingRow(icon: "arrow.up.left.and.arrow.down.right", tint: HGTheme.settingOrange, title: "菜单胶囊大小") {
                     HStack(spacing: 8) {
-                        Slider(value: $navExtraInset, in: 0...60, step: 2).frame(width: 120)
-                        Text("\(Int(navExtraInset))").monospacedDigit().foregroundStyle(HGTheme.textSecondary).frame(width: 26, alignment: .trailing)
+                        Slider(value: $capsuleScale, in: 0.8...1.25, step: 0.05).frame(width: 120)
+                        Text("\(Int((capsuleScale * 100).rounded()))%").monospacedDigit()
+                            .foregroundStyle(HGTheme.textSecondary).frame(width: 38, alignment: .trailing)
                     }
-                    .accessibilityIdentifier("hg.settings.navInset")
+                    .accessibilityIdentifier("hg.settings.capsuleScale")
+                }
+                HGSettingRow(icon: "circle.lefthalf.filled", tint: HGTheme.settingOrange, title: "菜单胶囊透明度") {
+                    HStack(spacing: 8) {
+                        Slider(value: $capsuleOpacity, in: 0.3...1.0, step: 0.05).frame(width: 120)
+                        Text("\(Int((capsuleOpacity * 100).rounded()))%").monospacedDigit()
+                            .foregroundStyle(HGTheme.textSecondary).frame(width: 38, alignment: .trailing)
+                    }
+                    .accessibilityIdentifier("hg.settings.capsuleOpacity")
+                }
+                if capsulePosX >= 0 || capsulePosY >= 0 {
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            capsulePosX = -1; capsulePosY = -1
+                        }
+                    } label: {
+                        HGSettingRow(icon: "arrow.uturn.backward", tint: HGTheme.settingOrange, title: "复位胶囊位置") {
+                            Text("底部居中").foregroundStyle(HGTheme.textSecondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("hg.settings.capsuleReset")
                 }
                 Button { gestureGuide = true } label: {
                     HGSettingRow(icon: "questionmark.circle", tint: HGTheme.settingOrange, title: "手势说明") {
@@ -984,7 +1006,7 @@ struct HGMineSettings: View {
                     .accessibilityIdentifier("hg.settings.twoDown")
                 }
             } header: { Text("播放菜单") } footer: {
-                Text("菜单是一根竖胶囊，按住上下滑有放大镜，松手就点；点「…」弹出更多。灵动岛开关在上面「灵动岛进度圈」。")
+                Text("菜单是一根横胶囊：按住左右滑有放大镜，松手就点；整根胶囊可以直接拖到屏幕任意位置（位置会自动记住），点「…」弹出更多。大小和透明度在这里调，拖动后可用「复位胶囊位置」回到底部居中。")
             }
             .listRowBackground(HGTheme.groupedRow)
 

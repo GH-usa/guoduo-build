@@ -213,6 +213,7 @@ struct HGShelfHome: View {
     /// 盒面预览：出声 / 自动播放（记住用户选择）
     @AppStorage("hg.shelf.sound") private var sound = true
     @AppStorage(HGNavMetrics.leftKey) private var capsuleLeft = false
+    @AppStorage(HGNavMetrics.enabledKey) private var shelfCapsuleOn = true
     @AppStorage("hg.shelf.autoplay") private var autoplay = true
     /// 离线播放模式（「我的 → 离线」）：首页只放下载好的剧
     @AppStorage(HGOffline.modeKey) private var offlineMode = false
@@ -328,7 +329,8 @@ struct HGShelfHome: View {
                 // 在「屏幕边 → 竖胶囊内沿」这一段里居中（不是整屏居中），宽度跟着这一段走
                 // 原长度；在「屏幕边 → 竖胶囊内沿」这段里居中；底边跟竖胶囊底边对齐
                 let sb = geo.safeAreaInsets.bottom
-                dock(size, width: wide ? infoW : nil).padding(.bottom, max(0, HGNavPlacement.bottom - sb))
+                let dockLift = max(0, HGNavPlacement.bottom - sb) + (shelfCapsuleOn ? HGNavMetrics.width + 14 : 0)
+                dock(size, width: wide ? infoW : nil).padding(.bottom, dockLift)
                     .offset(x: wide ? infoX + infoW / 2 - size.width / 2
                                     : (capsuleLeft ? 1 : -1) * (HGNavPlacement.reserve(left: capsuleLeft) - 8) / 2,
                             y: max(0, sb - HGNavPlacement.bottom))
