@@ -818,7 +818,7 @@ struct HGNavPlaced: ViewModifier {
     func body(content: Content) -> some View {
         GeometryReader { g in
             let w = HGNavMetrics.width          // 已按设置里的「大小」缩放
-            _ = scale + bgOpacity                // 设置一改就重排
+            let _ = scale + bgOpacity            // 设置一改就重排
             let half = w / 2
             let safe = HGNavPlacement.windowInsets.bottom
             let defX = g.size.width / 2
