@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [master, v20]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -31,6 +33,17 @@ jobs:
       - name: Show tail
         if: failure()
         run: tail -150 build.log || true
+      - name: Publish release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(grep -m1 'MARKETING_VERSION' project.yml | sed 's/.*: *//' | tr -d '"')
+          BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' project.yml | grep -o '[0-9]\+' | head -1)
+          cp GuoDuo-2.0-ios17.ipa "GuoDuo-${VER}-build${BUILD}.ipa"
+          cp GuoDuo-2.0-ios17.ipa GuoDuo-latest.ipa
+          gh release view v20-latest >/dev/null 2>&1 || gh release create v20-latest --title "GuoDuo 最新构建（v20）" --notes "自动构建产物"
+          gh release upload v20-latest "GuoDuo-${VER}-build${BUILD}.ipa" GuoDuo-latest.ipa --clobber
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
