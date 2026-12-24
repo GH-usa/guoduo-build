@@ -32,6 +32,8 @@ struct HongGuoApp: App {
             UserDefaults.standard.set(HGHomeStyle.shelf.rawValue, forKey: HGHomeStyle.key)
             UserDefaults.standard.set(true, forKey: "hg.home.style.migrated.v2")
         }
+        // 系统标签栏彻底隐藏：全app用自绘「下胶囊」导航（iOS 26 的 toolbar(.hidden) 有时不生效）
+        UITabBar.appearance().isHidden = true
         _ = HGCore.shared // 提前加载 JS 核心，首屏请求不再等启动
         HGCore.startHotUpdate() // 取源核心热更新：dl.oneduo.app 有验签通过的新 hgcore.js 就换上，不用发新版
         // DouDuo 同款：启动后台清掉系统留下的半截下载（滑走时被取消的 CFNetworkDownload_*.tmp）
@@ -200,6 +202,25 @@ enum HGRootTab: String, CaseIterable, Hashable {
     }
 }
 
+/// iOS 26 上 `.toolbar(.hidden, for: .tabBar)` 偶尔不生效：直接找到 UITabBar 藏掉
+enum HGTabBarKiller {
+    static func hide() {
+        DispatchQueue.main.async {
+            for scene in UIApplication.shared.connectedScenes {
+                guard let ws = scene as? UIWindowScene else { continue }
+                for w in ws.windows { walk(w) }
+            }
+        }
+    }
+    private static func walk(_ v: UIView) {
+        if let tb = v as? UITabBar {
+            tb.isHidden = true
+            tb.alpha = 0
+        }
+        for sub in v.subviews { walk(sub) }
+    }
+}
+
 struct HGRootView: View {
     @State private var demo: HGPlayerRequest?
     /// 冷启动在发现页（推荐要等 10 部备好才能进；初值是 .feed 的话推荐页会先挂出来偷偷开播、自己往下滑）
@@ -289,10 +310,16 @@ struct HGRootView: View {
             // 统一通知：新通知打开 App 弹一次（屏幕上有更新提示 / 播放器时先不弹）
             .modifier(ODNoticeHost(accent: HGTheme.accent))
             .fullScreenCover(item: $router.player) { HGPlayerScreen(request: $0) }
-            .onChange(of: tab) { _, t in router.currentTab = t; HGTrace.log("ui 切到 \(t.rawValue)") }
+            .onChange(of: tab) { _, t in
+                router.currentTab = t
+                HGTrace.log("ui 切到 \(t.rawValue)")
+                HGTabBarKiller.hide()
+            }
             .onChange(of: router.tabRequest) { _, t in
                 if let t { tab = t; router.tabRequest = nil }
+                HGTabBarKiller.hide()
             }
+            .onAppear { HGTabBarKiller.hide() }
             // 扫一扫（全局）：扫完分流到 连接遥控器 / 剧详情
             .fullScreenCover(isPresented: $router.scanning) {
                 ZStack(alignment: .topTrailing) {

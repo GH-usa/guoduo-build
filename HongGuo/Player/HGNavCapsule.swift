@@ -374,6 +374,7 @@ struct HGNavCapsule: View {
     @State private var touch: Touch?
     @State private var moving = false
     @State private var dragOffset = CGSize.zero
+    @State private var panelHeight: CGFloat = 0
     @State private var baseFrame: CGRect = .zero
 
     private var navGlyph: Color {
@@ -402,14 +403,40 @@ struct HGNavCapsule: View {
 
     // MARK: 自由摆放
 
-    /// 拖到屏幕上半时，「更多」面板翻到胶囊下面
-    private var panelBelow: Bool { posY > 0 && posY < 0.46 }
+    /// 胶囊在屏幕上的上下边界（与 HGNavPlaced 同一公式）
+    private var capsuleScreenBox: (top: CGFloat, bottom: CGFloat, safeTop: CGFloat, safeBottom: CGFloat) {
+        let size = UIScreen.main.bounds.size
+        let ins = HGNavPlacement.windowInsets
+        let c = HGNavMetrics.center(posX: posX, posY: posY, size: size,
+                                    safeBottom: ins.bottom, capsuleWidth: capsuleWidth)
+        let half = HGNavMetrics.width / 2
+        return (c.y - half, c.y + half, ins.top + 10, size.height - ins.bottom - 10)
+    }
+
+    /// 面板优先开在空间更大的一侧，空间够就跟着胶囊走
+    private var panelBelow: Bool {
+        let box = capsuleScreenBox
+        let h = max(panelHeight, 1)
+        let above = box.top - 8 - box.safeTop
+        let below = box.safeBottom - box.bottom - 8
+        if below >= h + 8 { return true }
+        if above >= h + 8 { return false }
+        return below >= above
+    }
+
+    /// 面板顶边相对胶囊顶边的偏移，并夹在屏幕安全区里
+    private var panelOffsetY: CGFloat {
+        let box = capsuleScreenBox
+        let desiredTop = panelBelow ? box.bottom + 8 : box.top - 8 - panelHeight
+        let lo = box.safeTop
+        let hi = max(lo, box.safeBottom - panelHeight)
+        return min(max(desiredTop, lo), hi) - box.top
+    }
     /// 胶囊在屏幕左半边时，面板改左对齐，避免出屏
     private var panelOnLeft: Bool { posX > 0 ? posX < 0.45 : onLeft }
     private var panelAlignment: Alignment {
-        // 面板在上：贴胶囊上沿往下展开再整体上移；在下：贴下沿再下移
-        if panelBelow { return panelOnLeft ? .bottomLeading : .bottomTrailing }
-        return panelOnLeft ? .topLeading : .topTrailing
+        // 统一贴胶囊上沿，再由 panelOffsetY 决定往上/往下并夹在屏内
+        panelOnLeft ? .topLeading : .topTrailing
     }
 
     /// 「更多」格中心：距胶囊右端的距离
@@ -433,12 +460,21 @@ struct HGNavCapsule: View {
             .onPreferenceChange(HGNavFrameKey.self) { f in
                 if !moving, f.width > 1 { baseFrame = f }
             }
+            .onPreferenceChange(HGNavPanelHeightKey.self) { h in
+                if h > 1, abs(h - panelHeight) > 0.5 { panelHeight = h }
+            }
             .offset(dragOffset)
             .overlay(alignment: panelAlignment) {
                 if moreOpen {
                     panel
                         .fixedSize()
-                        .offset(y: panelBelow ? HGNavMetrics.width + 6 : -(HGNavMetrics.width + 6))
+                        .background(
+                            GeometryReader { g in
+                                Color.clear.preference(key: HGNavPanelHeightKey.self, value: g.size.height)
+                            }
+                        )
+                        .offset(y: panelOffsetY)
+                        .opacity(panelHeight > 0 ? 1 : 0)
                         .transition(.scale(scale: 0.88, anchor: panelBelow ? .top : .bottom).combined(with: .opacity))
                 }
             }
@@ -721,6 +757,11 @@ struct HGBubbleTail: Shape {
         p.closeSubpath()
         return p
     }
+}
+
+struct HGNavPanelHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 struct HGNavFrameKey: PreferenceKey {
