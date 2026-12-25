@@ -107,7 +107,6 @@ struct HGPlayerScreen: View {
     @AppStorage(HGNavMetrics.posYKey) private var capsulePosY = -1.0
     @AppStorage(HGNavMetrics.pickingKey) private var capsulePicking = false
     @AppStorage(HGNavMetrics.pinnedKey) private var capsulePinned = false
-    @State private var capsuleSettingsShown = false
     @AppStorage(HGTwoFingerChoice.upKey) private var twoUp = HGTwoFingerChoice.upDefault.rawValue
     @AppStorage(HGTwoFingerChoice.downKey) private var twoDown = HGTwoFingerChoice.downDefault.rawValue
     @State private var moreSub: MoreSub?
@@ -1115,8 +1114,8 @@ struct HGPlayerScreen: View {
             capsulePinned.toggle()
             flash(capsulePinned ? "胶囊已固定，长按不再拖动" : "胶囊可长按拖动")
         })
-        m.append(HGNavMoreItem(id: "hg.more.capsuleSettings", title: "胶囊设置", icon: "slider.horizontal.3") {
-            capsuleSettingsShown = true
+        m.append(HGNavMoreItem(id: "hg.more.settings", title: "设置", icon: "gearshape") {
+            HGRootRouter.shared.settings = true
         })
         if feed == nil { m.append(HGNavMoreItem(id: "hg.more.back", title: "返回", icon: "chevron.backward") { goBack() }) }
         return m
@@ -1135,10 +1134,7 @@ struct HGPlayerScreen: View {
                 }
             }
             .modifier(HGNavPlaced(onLeft: capsuleLeft))
-            .sheet(isPresented: $capsuleSettingsShown) {
-                HGNavCapsuleSheet()
-            }
-    }
+                }
 
     /// 底部 TikTok 一排：点赞 / 评论 / 收藏 / 选集
     private var tikTokBar: some View {
