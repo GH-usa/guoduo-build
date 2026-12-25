@@ -814,10 +814,10 @@ final class HGPlaybackSession {
                 guard !Task.isCancelled else { return }
                 // 同一个 vid 已经有备用槽了就别再装一遍：连切几集时旧批次会和新的并行跑，
                 // 同时装两个 AVPlayerItem 会抢着解 4K 首帧，表现为「刚切过来那几秒掉帧」
-                if !(self?.standby.vid == vid) {
-                    self?.prepareStandby(vid, playable: playable)
+                if self.standby?.vid != vid {
+                    self.prepareStandby(vid, playable: playable)
                 }
-                await self?.preparePoster(vid, playable: playable)
+                await self.preparePoster(vid, playable: playable)
                 if case .stream(let job) = playable {
                     // 缓存下载的收尾别挂在本集的播放队列上
                     Task.detached(priority: .utility) { _ = try? await job.finishedFile() }
@@ -955,6 +955,8 @@ final class HGPlaybackSession {
     private var stallObserver: NSObjectProtocol?
     private var stallTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
+    /// 本集已自动切走（防「播完通知」重复触发切两次集）
+    private var autoAdvancing = false
 
     private func watchStall(_ item: AVPlayerItem) {
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
@@ -974,7 +976,7 @@ final class HGPlaybackSession {
                 try? await Task.sleep(for: .milliseconds(80))
                 guard let self, !Task.isCancelled else { return }
                 guard self.player.currentItem === item, !self.stopped, !self.suspended, !self.userPaused else { return }
-                let pos = self.offset
+                let pos = self.position
                 if item.isPlaybackLikelyToKeepUp, self.bufferedEnd(item, at: pos) - pos >= 1 {
                     // 已经切到下一集/被别处控制了就别再插手
                     // 只续自己挂的 0 速率；别动用户暂停或别处正在等缓冲的状态
