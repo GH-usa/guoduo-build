@@ -106,6 +106,8 @@ struct HGPlayerScreen: View {
     @AppStorage(HGNavMetrics.posXKey) private var capsulePosX = -1.0
     @AppStorage(HGNavMetrics.posYKey) private var capsulePosY = -1.0
     @AppStorage(HGNavMetrics.pickingKey) private var capsulePicking = false
+    @AppStorage(HGNavMetrics.pinnedKey) private var capsulePinned = false
+    @State private var capsuleSettingsShown = false
     @AppStorage(HGTwoFingerChoice.upKey) private var twoUp = HGTwoFingerChoice.upDefault.rawValue
     @AppStorage(HGTwoFingerChoice.downKey) private var twoDown = HGTwoFingerChoice.downDefault.rawValue
     @State private var moreSub: MoreSub?
@@ -1108,18 +1110,13 @@ struct HGPlayerScreen: View {
             let wide = isLandscapeWindow
             m.append(HGNavMoreItem(id: "hg.more.rotate", title: wide ? "竖屏" : "横屏", icon: "rotate.right") { setOrientation(landscape: !wide) })
         }
-        m.append(HGNavMoreItem(id: "hg.more.move", title: "移动胶囊", icon: "hand.draw") {
-            capsulePicking = true
+        m.append(HGNavMoreItem(id: "hg.more.pin", title: capsulePinned ? "已固定" : "固定胶囊",
+                               icon: capsulePinned ? "pin.fill" : "pin", isOn: capsulePinned) {
+            capsulePinned.toggle()
+            flash(capsulePinned ? "胶囊已固定，长按不再拖动" : "胶囊可长按拖动")
         })
-        m.append(HGNavMoreItem(id: "hg.more.reset", title: "复位胶囊", icon: "arrow.uturn.backward") {
-            if capsulePosX >= 0 || capsulePosY >= 0 {
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) {
-                    capsulePosX = -1; capsulePosY = -1
-                }
-                flash("胶囊已回到底部居中")
-            } else {
-                flash("胶囊本来就在底部居中")
-            }
+        m.append(HGNavMoreItem(id: "hg.more.capsuleSettings", title: "胶囊设置", icon: "slider.horizontal.3") {
+            capsuleSettingsShown = true
         })
         if feed == nil { m.append(HGNavMoreItem(id: "hg.more.back", title: "返回", icon: "chevron.backward") { goBack() }) }
         return m
@@ -1138,6 +1135,9 @@ struct HGPlayerScreen: View {
                 }
             }
             .modifier(HGNavPlaced(onLeft: capsuleLeft))
+            .sheet(isPresented: $capsuleSettingsShown) {
+                HGNavCapsuleSheet()
+            }
     }
 
     /// 底部 TikTok 一排：点赞 / 评论 / 收藏 / 选集
