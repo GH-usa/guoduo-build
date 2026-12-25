@@ -592,6 +592,7 @@ final class HGPlaybackSession {
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
         stallObserver = nil; stallTask?.cancel(); stallTask = nil
+        startTask?.cancel(); startTask = nil
         for o in [bgObserver, resignObserver, activeObserver, fgObserver].compactMap({ $0 }) { NotificationCenter.default.removeObserver(o) }
         bgObserver = nil; resignObserver = nil; activeObserver = nil; fgObserver = nil
         if !suspended {
@@ -727,6 +728,8 @@ final class HGPlaybackSession {
             prevSlot = nil
         }
         if oldSlot == nil { recycle(old) }
+        // 换集时旧集的起播等待作废（否则它会对着新集乱续速率）
+        startTask?.cancel(); startTask = nil
         player = s.player
         streamLoader = s.loader
         addTimeObserver()
@@ -809,10 +812,14 @@ final class HGPlaybackSession {
                 guard !Task.isCancelled, k == 0 || self.standby?.vid != vid else { continue }
                 guard let playable = try? await HGMediaCache.shared.stream(for: vid) else { continue }
                 guard !Task.isCancelled else { return }
-                self.prepareStandby(vid, playable: playable)
-                await self.preparePoster(vid, playable: playable)
-                // 下载收尾挪到后台，别把本集播放的带宽和事件循环一起占了（这是偶发卡顿的主因之一）
+                // 同一个 vid 已经有备用槽了就别再装一遍：连切几集时旧批次会和新的并行跑，
+                // 同时装两个 AVPlayerItem 会抢着解 4K 首帧，表现为「刚切过来那几秒掉帧」
+                if !(self?.standby.vid == vid) {
+                    self?.prepareStandby(vid, playable: playable)
+                }
+                await self?.preparePoster(vid, playable: playable)
                 if case .stream(let job) = playable {
+                    // 缓存下载的收尾别挂在本集的播放队列上
                     Task.detached(priority: .utility) { _ = try? await job.finishedFile() }
                 }
             }
@@ -931,9 +938,13 @@ final class HGPlaybackSession {
             clock.seek(offset, playing: false, rate: Double(effectiveRate))
             prime(item)
         } else {
-            player.playImmediately(atRate: effectiveRate)
+            // 切集那一下：新集还没缓冲够就 play() → AVPlayer 会拿半解的帧铺屏，表现为切集掉帧 / 画面冻住几秒。
+            // 缓冲够（或本地文件已在手）直接播；不够就先挂 0 速率让解码管线照样跑，等下面的缓冲看门狗续上。
+            let enough = item.isPlaybackLikelyToKeepUp && bufferedEnd(item, at: offset) - offset >= 1
+            player.playImmediately(atRate: enough ? effectiveRate : 0)
             isPlaying = true
             clock.seek(offset, playing: true, rate: Double(effectiveRate))
+            if !enough { armStartupWait(item) }
         }
         save(force: true)
         updateNowPlaying()
@@ -943,12 +954,40 @@ final class HGPlaybackSession {
     /// 之后数据到了也不会自己接着放——画面定在那一帧、又不是用户暂停。这里接住卡顿：显示缓冲中，攒够几秒再接着放
     private var stallObserver: NSObjectProtocol?
     private var stallTask: Task<Void, Never>?
+    private var startTask: Task<Void, Never>?
 
     private func watchStall(_ item: AVPlayerItem) {
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
         stallTask?.cancel(); stallTask = nil
         stallObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemPlaybackStalled, object: item, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.recoverStall(item) }
+        }
+    }
+
+    // 切集时新集还没缓冲够：先挂 0 速率，够了自己续上（不转圈、不打断，只是晚几百毫秒看到画面）
+    private func armStartupWait(_ item: AVPlayerItem) {
+        if let startTask { startTask.cancel() }   // 上一集的等待作废
+        startTask = Task { [weak self] in
+            defer { if !Task.isCancelled { self?.startTask = nil } }
+            var waited = 0.0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(80))
+                guard let self, !Task.isCancelled else { return }
+                guard self.player.currentItem === item, !self.stopped, !self.suspended, !self.userPaused else { return }
+                let pos = self.offset
+                if item.isPlaybackLikelyToKeepUp, self.bufferedEnd(item, at: pos) - pos >= 1 {
+                    // 已经切到下一集/被别处控制了就别再插手
+                    // 只续自己挂的 0 速率；别动用户暂停或别处正在等缓冲的状态
+                    if self.player.rate == 0, self.isPlaying {
+                        self.player.rate = Float(self.effectiveRate)
+                    }
+                    return
+                }
+                if item.status == .failed { return }
+                waited += 0.08
+                // 兜底：3 秒还没起来就当卡住处理（走现成的缓冲恢复）
+                if waited > 3 { self.recoverStall(item); return }
+            }
         }
     }
 
