@@ -800,16 +800,21 @@ final class HGPlaybackSession {
         let keep = Set([episodes[i].vid] + vids)
         posters = posters.filter { keep.contains($0.key) }
         ambientSeeds = ambientSeeds.filter { keep.contains($0.key) }
+        // 同一批 vid 连续切集时不要重复发请求：只保留最后一批的任务，且已备好的直接跳过
+        aheadTask?.cancel()
         aheadTask = Task { [weak self] in
-            // 下一集的播放器马上备（连续快速上滑，等 1.2 秒就永远赶不上）；再后面的才让本集先缓冲一会
             for (k, vid) in vids.enumerated() {
-                if k == 1 { try? await Task.sleep(for: .milliseconds(800)) }
-                // 取消只是不再等，缓存里的下载照常跑完
-                guard !Task.isCancelled, let playable = try? await HGMediaCache.shared.stream(for: vid) else { return }
+                guard let self, !Task.isCancelled else { return }
+                if k == 1 { try? await Task.sleep(for: .milliseconds(900)) }
+                guard !Task.isCancelled, k == 0 || self.standby?.vid != vid else { continue }
+                guard let playable = try? await HGMediaCache.shared.stream(for: vid) else { continue }
                 guard !Task.isCancelled else { return }
-                self?.prepareStandby(vid, playable: playable)
-                await self?.preparePoster(vid, playable: playable)
-                if case .stream(let job) = playable { _ = try? await job.finishedFile() }
+                self.prepareStandby(vid, playable: playable)
+                await self.preparePoster(vid, playable: playable)
+                // 下载收尾挪到后台，别把本集播放的带宽和事件循环一起占了（这是偶发卡顿的主因之一）
+                if case .stream(let job) = playable {
+                    Task.detached(priority: .utility) { _ = try? await job.finishedFile() }
+                }
             }
         }
     }
@@ -880,11 +885,13 @@ final class HGPlaybackSession {
         videoOutput = out
         refreshTier(episode.vid)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endGuardHits = 0; endGuardItem = nil; autoAdvancing = false
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.feedMode { self.isPlaying = false; self.onFeedEnd?(); return }
-                if self.hasNext { self.next() } else {
+                if self.autoAdvancing { return }
+                if self.hasNext { self.autoAdvancing = true; self.next() } else {
                     self.save(force: true, finished: true); self.isPlaying = false
                     // 小窗里片尾不自动暂停（DYPictureInPicture），没有下一集就自己停在最后一帧
                     if self.pip.active || self.pip.starting { self.player.pause() }
@@ -998,10 +1005,40 @@ final class HGPlaybackSession {
         if t > 0.05 && !frameReady { frameReady = true }
         position = t
         if let d = player.currentItem?.duration.seconds, d.isFinite, d > 0 { duration = d }
-        isPlaying = player.timeControlStatus != .paused
+        let playing = player.timeControlStatus != .paused
+        isPlaying = playing
         clock.sync(t, playing: isPlaying, rate: Double(player.rate > 0 ? player.rate : effectiveRate))
+        watchEpisodeEnd(t, playing: playing)
         save(force: false)
         if Int(t * 4) % 4 == 0 { updateNowPlaying() }
+    }
+
+    private var endGuardHits = 0
+    private var endGuardItem: String?
+    private var autoAdvancing = false
+
+    /// 片尾看门狗：位置贴到时长尽头且播放器停住（rate 0 / 不进 waiting）就自动下一集。
+    /// AVPlayerItemDidPlayToEndTime 偶尔丢通知，这条是兜底；被它切入后 autoAdvancing 会挡住重复触发。
+    private func watchEpisodeEnd(_ t: Double, playing: Bool) {
+        guard hasNext, !feedMode, !autoAdvancing else { endGuardHits = 0; return }
+        guard let item = player.currentItem, duration > 0 else { endGuardHits = 0; return }
+        if endGuardItem != CurrentItemKey(item) { endGuardItem = CurrentItemKey(item); endGuardHits = 0 }
+        let nearEnd = t >= duration - 1.2
+        let stopped = !playing || player.timeControlStatus == .paused
+        let waiting = player.reasonForWaitingToPlay != nil
+        if nearEnd, stopped, !waiting, !userPaused {
+            endGuardHits += 1
+        } else {
+            endGuardHits = 0
+        }
+        guard endGuardHits >= 4 else { return }   // 4 × 0.25s = 1s，确认是真播完了
+        endGuardHits = 0
+        autoAdvancing = true
+        go(to: index + 1)
+    }
+
+    private func CurrentItemKey(_ item: AVPlayerItem) -> String {
+        item.errorLog()?.events.last?.uri ?? String(describing: ObjectIdentifier(item))
     }
 
     private func save(force: Bool, finished: Bool = false) {
