@@ -885,7 +885,7 @@ final class HGPlaybackSession {
         videoOutput = out
         refreshTier(episode.vid)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
-        endGuardHits = 0; endGuardItem = nil; autoAdvancing = false
+        autoAdvancing = false
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -1008,37 +1008,8 @@ final class HGPlaybackSession {
         let playing = player.timeControlStatus != .paused
         isPlaying = playing
         clock.sync(t, playing: isPlaying, rate: Double(player.rate > 0 ? player.rate : effectiveRate))
-        watchEpisodeEnd(t, playing: playing)
         save(force: false)
         if Int(t * 4) % 4 == 0 { updateNowPlaying() }
-    }
-
-    private var endGuardHits = 0
-    private var endGuardItem: String?
-    private var autoAdvancing = false
-
-    /// 片尾看门狗：位置贴到时长尽头且播放器停住（rate 0 / 不进 waiting）就自动下一集。
-    /// AVPlayerItemDidPlayToEndTime 偶尔丢通知，这条是兜底；被它切入后 autoAdvancing 会挡住重复触发。
-    private func watchEpisodeEnd(_ t: Double, playing: Bool) {
-        guard hasNext, !feedMode, !autoAdvancing else { endGuardHits = 0; return }
-        guard let item = player.currentItem, duration > 0 else { endGuardHits = 0; return }
-        if endGuardItem != CurrentItemKey(item) { endGuardItem = CurrentItemKey(item); endGuardHits = 0 }
-        let nearEnd = t >= duration - 1.2
-        let stopped = !playing || player.timeControlStatus == .paused
-        let waiting = player.reasonForWaitingToPlay != nil
-        if nearEnd, stopped, !waiting, !userPaused {
-            endGuardHits += 1
-        } else {
-            endGuardHits = 0
-        }
-        guard endGuardHits >= 4 else { return }   // 4 × 0.25s = 1s，确认是真播完了
-        endGuardHits = 0
-        autoAdvancing = true
-        go(to: index + 1)
-    }
-
-    private func CurrentItemKey(_ item: AVPlayerItem) -> String {
-        item.errorLog()?.events.last?.uri ?? String(describing: ObjectIdentifier(item))
     }
 
     private func save(force: Bool, finished: Bool = false) {
