@@ -196,6 +196,7 @@ struct HGPlayerScreen: View {
         GeometryReader { outer in
             let showsComments = showComments && session.series.source == .hongguo
             let layout = DYCommentPaneMetrics(outer, isPresented: showsComments, allowsResident: true)
+            let backdropShot: UIImage? = feed == nil ? HGRootRouter.shared.playerShot : nil
             ZStack(alignment: .topLeading) {
                 pager
                     .frame(width: layout.videoSize.width, height: layout.videoSize.height)
@@ -294,7 +295,19 @@ struct HGPlayerScreen: View {
                 }
             }
             .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
-            .background(Color.black.ignoresSafeArea())
+            .background {
+                // 上下黑边：全透明——垫「打开播放页之前那一页」的原图（iOS 全屏 modal 会把底页从窗口摘掉，
+                // 直接设透明只会露系统黑，所以用打开瞬间的截图顶替）
+                if let shot = backdropShot {
+                    Image(uiImage: shot)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: outer.size.width, height: outer.size.height)
+                        .clipped()
+                } else {
+                    Color.black
+                }
+            }
             // 书本姿态：右边是常驻选集，视频上照常显示完整菜单栏（右侧 DouDuo 液态玻璃栏）
             .onChange(of: layout.showsPane && !(layout.resident && layout.sideBySide && !showsComments), initial: true) { _, v in commentsInPane = v }
             .onChange(of: layout.resident && !layout.sideBySide, initial: true) { _, v in consoleShown = v }
@@ -646,15 +659,8 @@ struct HGPlayerScreen: View {
         func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
             p.reasonForWaitingToPlay != nil || !displayReady
         }
-        let backdropShot: UIImage? = feed == nil ? HGRootRouter.shared.playerShot : nil
         return ZStack {
-            // 全透明：播放页的底就是「打开它之前那一页」的截图，上下的黑边直接透出它，
-            // 不再画黑底、也不做虚化环境光。
-            if let shot = backdropShot {
-                Image(uiImage: shot).resizable().scaledToFill().ignoresSafeArea()
-            } else {
-                Color.black
-            }
+            Color.black
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
             // 这一块不放在「是不是当前集」的分支里——切集时视图身份不变，滑动途中不拆不装、不重新淡入
             if let s = session.slot(for: i) {
