@@ -798,14 +798,20 @@ final class HGPlaybackSession {
     /// 边下边播后：海报只要下一集的文件头 + 第一帧那点数据就能出，不等整集；一集下完再下下一集，不跟正在看的抢带宽
     private func prefetchAhead(from i: Int) {
         aheadTask?.cancel()
-        guard !feedMode else { return }
-        let vids = episodes.dropFirst(i + 1).prefix(Self.aheadCount).filter { $0.locked != true }.map(\.vid)
-        let keep = Set([episodes[i].vid] + vids)
+        // 注意：feedMode 也要给「当前这一集」备一张首帧虚化图，上下黑边就靠它兜底，
+        // 否则没有封面时播放页上下就是死黑的（客户端把这个叫"黑边要透明"）。
+        let current = episodes.indices.contains(i) ? episodes[i].vid : ""
+        let vids = feedMode ? [] : episodes.dropFirst(i + 1).prefix(Self.aheadCount).filter { $0.locked != true }.map(\.vid)
+        let keep = Set([current] + vids)
         posters = posters.filter { keep.contains($0.key) }
         ambientSeeds = ambientSeeds.filter { keep.contains($0.key) }
         // 同一批 vid 连续切集时不要重复发请求：只保留最后一批的任务，且已备好的直接跳过
         aheadTask?.cancel()
         aheadTask = Task { [weak self] in
+            if !current.isEmpty, let self, self.posters[current] == nil,
+               let playable = try? await HGMediaCache.shared.stream(for: current) {
+                await self.preparePoster(current, playable: playable)
+            }
             for (k, vid) in vids.enumerated() {
                 guard let self, !Task.isCancelled else { return }
                 if k == 1 { try? await Task.sleep(for: .milliseconds(900)) }

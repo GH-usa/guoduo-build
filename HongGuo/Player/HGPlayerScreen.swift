@@ -651,14 +651,14 @@ struct HGPlayerScreen: View {
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
             // 这一块不放在「是不是当前集」的分支里——切集时视图身份不变，滑动途中不拆不装、不重新淡入
             if let s = session.slot(for: i) {
-                if ambientLevel > 0 {
-                    DYAmbientBackdrop(player: s.player, output: s.output, active: true,
-                                      dim: Double(ambientLevel) / 100, fillWidth: fillWidth,
-                                      seed: coverArt ?? session.ambientSeeds[ep.vid])
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                        .accessibilityIdentifier(i == session.index ? "hg.player.ambient" : "hg.player.ambient.side")
-                }
+                // 上下黑边不再是死黑：只要当前这集有首帧虚化图就铺满整屏（没有封面时也兜底），
+                // 环境光关掉时留一层半透明玻璃，避免露出纯黑边框。
+                DYAmbientBackdrop(player: s.player, output: s.output, active: true,
+                                  dim: ambientLevel > 0 ? Double(ambientLevel) / 100 : 0.55, fillWidth: fillWidth,
+                                  seed: coverArt ?? session.ambientSeeds[ep.vid])
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier(i == session.index ? "hg.player.ambient" : "hg.player.ambient.side")
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
                              isCurrent: i == session.index,
                              onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) },
@@ -1946,18 +1946,8 @@ final class HGPlayerLayerView: UIView {
             }
             return
         }
-        let fitKind = DYVideoFit.presentation(fillWidth: fillWidth, videoAspect: size.width / size.height,
-                                              screenAspect: box.width / box.height)
-        // 铺满 = 按屏幕宽度等比铺满：左右正好顶到屏幕两边，上下按同一比例放大（等比、人物不变形）。
-        //   片源比屏幕「矮」（9:16 放在 19.5:9 上）→ 上下留边、一点不裁；
-        //   片源比屏幕「高」→ 上下裁一点、左右永远不裁。
-        // 以前用 .resizeAspectFill 是左右也裁，贴在画面左右边缘的「宋长河 / 长河集团董事长」
-        // 和右侧「赞 / 送花」就被切掉了；现在左右边缘一定完整。
-        let videoAspect = size.width / size.height
-        let screenAspect = box.width / box.height
-        let g: AVLayerVideoGravity = fitKind == .aspectFill
-            ? (videoAspect >= screenAspect ? .resizeAspect : .resizeAspectFill)
-            : .resizeAspect
+        let g: AVLayerVideoGravity = DYVideoFit.presentation(fillWidth: fillWidth, videoAspect: size.width / size.height,
+                                                             screenAspect: box.width / box.height) == .aspectFill ? .resizeAspectFill : .resizeAspect
         CATransaction.begin(); CATransaction.setDisableActions(true)   // 不要隐式动画（改 gravity 默认会动画过渡）
         // Duo 外屏：没铺满的竖屏视频靠最左放，右边空出来给竖胶囊 / 状态列
         let fitW = box.height * size.width / size.height
