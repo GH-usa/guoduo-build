@@ -78,8 +78,8 @@ final class DYAmbientFrameView: UIView {
     var active = false { didSet { if active != oldValue { updateLink() } } }
     var dim: Double = 0.45 { didSet { dimView.backgroundColor = UIColor.black.withAlphaComponent(dim) } }
     var fillWidth = true
-    private let imageView = UIImageView()
-    private let dimView = UIView()
+    fileprivate let imageView = UIImageView()
+    fileprivate let dimView = UIView()
     weak var output: AVPlayerItemVideoOutput?
     private var link: CADisplayLink?
     private static let ci = CIContext(options: [.cacheIntermediates: false])
@@ -158,18 +158,33 @@ final class DYAmbientFrameView: UIView {
     }
 
     fileprivate func tick() {
-        // 背景是静止的封面模糊图（DouDuo 同款），不再逐帧取画面；只有桌面姿态的评论区等投光时才取帧
-        guard DYDeskLightHub.wanted, let output, let item = player.currentItem, item.outputs.contains(output) else { return }
+        // 逐帧把「当前画面」做成底：上下黑边透出的就是这一段视频本身（全透明，不压黑）
+        guard let output, let item = player.currentItem, item.outputs.contains(output) else { return }
         let t = output.itemTime(forHostTime: CACurrentMediaTime())
         guard !working, output.hasNewPixelBuffer(forItemTime: t),
               let pb = output.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil) else { return }
         working = true
+        let wantProj = DYDeskLightHub.wanted
         Self.queue.async { [weak self] in
             let src = CIImage(cvPixelBuffer: pb)
-            let proj = DYDeskProjection.render(src, ci: Self.ci)
+            let proj = wantProj ? DYDeskProjection.render(src, ci: Self.ci) : nil
             let aspect = src.extent.width / max(src.extent.height, 1)
+            // 底图：缩到 540 宽再轻微柔化（够清能看出是同一画面，又不至于占满 CPU）
+            var shot: UIImage?
+            if let me = self, me.active, me.window != nil, !me.covered {
+                let w: CGFloat = 540
+                let sc = w / max(src.extent.width, 1)
+                let small = src.transformed(by: CGAffineTransform(scaleX: sc, y: sc))
+                let soft = small.clampedToExtent().applyingGaussianBlur(sigma: 1.2).cropped(to: small.extent)
+                if let cg = Self.ci.createCGImage(soft, from: soft.extent) { shot = UIImage(cgImage: cg) }
+            }
             DispatchQueue.main.async {
                 self?.working = false
+                if let shot, let me = self {
+                    me.imageView.image = shot
+                    if me.imageView.alpha < 1 { UIView.animate(withDuration: 0.18) { me.imageView.alpha = 1; me.dimView.alpha = 1 } }
+                    Self.lastImage = shot
+                }
                 if let proj { DYDeskLightHub.publish(proj.image, glow: proj.glow, aspect: aspect) }
             }
         }

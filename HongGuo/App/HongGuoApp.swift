@@ -106,8 +106,6 @@ struct HGSideTabRail: View {
 /// 根级小路由：右侧胶囊里的「链接」键 → 发现页弹粘贴链接面板
 @MainActor @Observable final class HGRootRouter {
     static let shared = HGRootRouter()
-    /// 打开播放页那一刻把底下那一页截下来：播放页上下黑边直接透出它（"全透明"）
-    var playerShot: UIImage?
     /// 播放页挂在根上，不挂在各个 tab 页上：外屏竖转横时系统把标签栏变竖栏、重建 tab 页，
     /// 挂在 tab 页上的播放页会被跟着拆掉重建（真机日志：一次转屏重建 4 遍 = 黑一下闪一下）
     var player: HGPlayerRequest?
@@ -312,7 +310,7 @@ struct HGRootView: View {
             }
             // 统一通知：新通知打开 App 弹一次（屏幕上有更新提示 / 播放器时先不弹）
             .modifier(ODNoticeHost(accent: HGTheme.accent))
-            .fullScreenCover(item: $router.player, onDismiss: { HGRootRouter.shared.playerShot = nil }) { HGPlayerScreen(request: $0) }
+            .fullScreenCover(item: $router.player) { HGPlayerScreen(request: $0) }
             .onChange(of: tab) { _, t in
                 router.currentTab = t
                 HGTrace.log("ui 切到 \(t.rawValue)")
@@ -469,7 +467,6 @@ extension View {
     func hgPresentsPlayer(_ request: Binding<HGPlayerRequest?>) -> some View {
         onChange(of: request.wrappedValue?.id) { _, id in
             guard id != nil, let r = request.wrappedValue else { return }
-            HGRootRouter.shared.playerShot = HGWindowShot.take()
             HGRootRouter.shared.player = r
             request.wrappedValue = nil
         }
@@ -477,18 +474,3 @@ extension View {
 }
 
 
-/// 把当前窗口原样截一张（打开播放页之前调用），用作播放页的"透明"底
-@MainActor
-enum HGWindowShot {
-    static func take() -> UIImage? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let win = scenes.first(where: { $0.activationState == .foregroundActive })?.windows.first(where: { $0.isKeyWindow })
-                ?? scenes.first?.windows.first else { return nil }
-        let f = UIGraphicsImageRendererFormat.default()
-        f.scale = min(win.screen.scale, 2)
-        f.opaque = true
-        return UIGraphicsImageRenderer(bounds: win.bounds, format: f).image { _ in
-            win.drawHierarchy(in: win.bounds, afterScreenUpdates: false)
-        }
-    }
-}

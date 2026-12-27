@@ -196,7 +196,6 @@ struct HGPlayerScreen: View {
         GeometryReader { outer in
             let showsComments = showComments && session.series.source == .hongguo
             let layout = DYCommentPaneMetrics(outer, isPresented: showsComments, allowsResident: true)
-            let backdropShot: UIImage? = feed == nil ? HGRootRouter.shared.playerShot : nil
             ZStack(alignment: .topLeading) {
                 pager
                     .frame(width: layout.videoSize.width, height: layout.videoSize.height)
@@ -296,14 +295,11 @@ struct HGPlayerScreen: View {
             }
             .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
             .background {
-                // 上下黑边：全透明——垫「打开播放页之前那一页」的原图（iOS 全屏 modal 会把底页从窗口摘掉，
-                // 直接设透明只会露系统黑，所以用打开瞬间的截图顶替）
-                if let shot = backdropShot {
-                    Image(uiImage: shot)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: outer.size.width, height: outer.size.height)
-                        .clipped()
+                // 上下黑边：全透明——直接透出这一段视频本身的画面（逐帧取帧垫底，不压黑）
+                if let s = session.slot(for: session.index) {
+                    DYAmbientBackdrop(player: s.player, output: s.output, active: true,
+                                      dim: 0, fillWidth: fillWidth, seed: nil)
+                        .ignoresSafeArea()
                 } else {
                     Color.black
                 }

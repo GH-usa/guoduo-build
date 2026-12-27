@@ -626,7 +626,6 @@ struct HGFeedView: View {
     private func openFull(_ item: HGFeedModel.Item, episode: Int, at pos: Double) {
         guard let s = session else { return }
         s.suspend()
-        HGRootRouter.shared.playerShot = HGWindowShot.take()
         full = HGPlayerRequest(series: s.series, episodes: item.detail.episodes, index: episode, startAt: episode == s.index ? pos : 0)
     }
 }
