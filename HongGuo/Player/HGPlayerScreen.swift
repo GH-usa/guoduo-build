@@ -646,19 +646,18 @@ struct HGPlayerScreen: View {
         func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
             p.reasonForWaitingToPlay != nil || !displayReady
         }
+        let backdropShot: UIImage? = feed == nil ? HGRootRouter.shared.playerShot : nil
         return ZStack {
-            Color.black
+            // 全透明：播放页的底就是「打开它之前那一页」的截图，上下的黑边直接透出它，
+            // 不再画黑底、也不做虚化环境光。
+            if let shot = backdropShot {
+                Image(uiImage: shot).resizable().scaledToFill().ignoresSafeArea()
+            } else {
+                Color.black
+            }
             // DouDuo 同款：有播放器的页（当前集 / 预备好的下一集 / 刚滑走的上一集）各自挂着自己的环境光和画面层，
             // 这一块不放在「是不是当前集」的分支里——切集时视图身份不变，滑动途中不拆不装、不重新淡入
             if let s = session.slot(for: i) {
-                // 上下黑边不再是死黑：只要当前这集有首帧虚化图就铺满整屏（没有封面时也兜底），
-                // 环境光关掉时留一层半透明玻璃，避免露出纯黑边框。
-                DYAmbientBackdrop(player: s.player, output: s.output, active: true,
-                                  dim: ambientLevel > 0 ? Double(ambientLevel) / 100 : 0.55, fillWidth: fillWidth,
-                                  seed: coverArt ?? session.ambientSeeds[ep.vid])
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .accessibilityIdentifier(i == session.index ? "hg.player.ambient" : "hg.player.ambient.side")
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
                              isCurrent: i == session.index,
                              onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) },
