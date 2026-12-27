@@ -1948,12 +1948,15 @@ final class HGPlayerLayerView: UIView {
         }
         let fitKind = DYVideoFit.presentation(fillWidth: fillWidth, videoAspect: size.width / size.height,
                                               screenAspect: box.width / box.height)
-        // 铺满 = 画面精确铺满屏幕：竖屏视频在竖屏上改用 .resize（宽高各自缩放，不裁边）。
-        // 之前用 .resizeAspectFill 会把画面放大到超过屏幕、左右各裁一刀，画面里贴边的
-        // 「宋长河 / 长河集团董事长」名字条就被切掉了。其余情况维持原来的裁切铺满。
-        let portraitBox = box.width < box.height
+        // 铺满 = 按屏幕宽度等比铺满：左右正好顶到屏幕两边，上下按同一比例放大（等比、人物不变形）。
+        //   片源比屏幕「矮」（9:16 放在 19.5:9 上）→ 上下留边、一点不裁；
+        //   片源比屏幕「高」→ 上下裁一点、左右永远不裁。
+        // 以前用 .resizeAspectFill 是左右也裁，贴在画面左右边缘的「宋长河 / 长河集团董事长」
+        // 和右侧「赞 / 送花」就被切掉了；现在左右边缘一定完整。
+        let videoAspect = size.width / size.height
+        let screenAspect = box.width / box.height
         let g: AVLayerVideoGravity = fitKind == .aspectFill
-            ? (portraitBox && size.width < size.height ? .resize : .resizeAspectFill)
+            ? (videoAspect >= screenAspect ? .resizeAspect : .resizeAspectFill)
             : .resizeAspect
         CATransaction.begin(); CATransaction.setDisableActions(true)   // 不要隐式动画（改 gravity 默认会动画过渡）
         // Duo 外屏：没铺满的竖屏视频靠最左放，右边空出来给竖胶囊 / 状态列
