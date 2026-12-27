@@ -42,12 +42,18 @@ enum HGNavMetrics {
                        safeBottom: CGFloat, capsuleWidth: CGFloat) -> CGPoint {
         let halfH = width / 2
         let halfW = capsuleWidth / 2
+        // 画布（分页容器 + 忽略安全区）会比真实窗口高一截，胶囊按画布算就会沉到屏幕底外。
+        // 落点一律按窗口实测高度定位：贴窗口物理边、离底 = 安全区 + 10，任何模式下都不会溢出屏幕。
+        let winH = HGNavPlacement.windowHeight
+        let canvasH = winH > 1 ? winH : size.height
         let defX = size.width / 2
-        let defY = size.height - safeBottom - 10 - halfH
+        let defY = canvasH - safeBottom - 10 - halfH
         let x = posX >= 0 ? posX * size.width : defX
-        let y = posY >= 0 ? posY * size.height : defY
+        // 底边最多落在「安全区 + 8」之上：胶囊不能压进 Home 条，否则铺满时看着像溢出了屏幕
+        let bottomY = canvasH - max(safeBottom, HGNavPlacement.bottom) - 8 - halfH
+        let y = posY >= 0 ? min(posY * canvasH, bottomY) : defY
         let cx = min(max(x, halfW + 4), max(halfW + 4, size.width - halfW - 4))
-        let cy = min(max(y, halfH + 6), max(halfH + 6, size.height - halfH - 6))
+        let cy = min(max(y, halfH + 6), max(halfH + 6, bottomY))
         return CGPoint(x: cx, y: cy)
     }
 
@@ -909,8 +915,15 @@ struct DYTikTokBarButton: View {
 /// 有竖着的系统状态列（Duo 灵动岛 / 时间信号那根竖胶囊）时，中线跟它对齐
 enum HGNavPlacement {
     static let bottom: CGFloat = 34
+    /// 真实窗口高度缓存（读 windowInsets 时顺手更新，给落点计算用）
+    private static var cachedWindowHeight: CGFloat = 0
+    /// 真实窗口高度：分页／忽略安全区的画布有时比窗口高一截，
+    /// 直接拿画布算落点会把胶囊沉到屏幕底边外（铺满时看不见黑色留边，就显示成「溢出」）。
+    static var windowHeight: CGFloat { cachedWindowHeight }
     @MainActor static var windowInsets: UIEdgeInsets {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets ?? .zero
+        let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        cachedWindowHeight = win?.bounds.height ?? 0
+        return win?.safeAreaInsets ?? .zero
     }
     /// 胶囊中线离贴靠那一侧窗口边的距离
     /// 设置里「下胶囊离边」：在自动位置上再往里收多少（被右侧状态胶囊挡住时调）
@@ -953,15 +966,21 @@ struct HGNavPlaced: ViewModifier {
             let _ = scale + heightScale + widthScale + bgOpacity            // 设置一改就重排
             let half = w / 2
             let safe = HGNavPlacement.windowInsets.bottom
+            // 画布有时比真实窗口高一截：铺满时画布一直铺到屏幕底，胶囊就沉到屏幕外
+            // 落点一律按窗口实测高度定位，保证胶囊永远留在安全区内
+            let winH = HGNavPlacement.windowHeight
+            let canvasH = winH > 1 ? winH : g.size.height
             let defX = g.size.width / 2
-            let defY = g.size.height - safe - 10 - lift - half
+            let defY = canvasH - safe - 10 - lift - half
             let x = posX >= 0 ? posX * g.size.width : defX
-            let y = posY >= 0 ? posY * g.size.height : defY
+            // 底边最多落在「安全区 + 8」之上：胶囊不能压进 Home 条，否则铺满时看着像溢出了屏幕
+            let bottomY = canvasH - max(safe, HGNavPlacement.bottom) - 8 - half
+            let y = posY >= 0 ? min(posY * canvasH, bottomY) : defY
             ZStack {
                 content
                     .position(
                         x: min(max(x, half + 4), max(half + 4, g.size.width - half - 4)),
-                        y: min(max(y, half + 6), max(half + 6, g.size.height - half - 6))
+                        y: min(max(y, half + 6), max(half + 6, bottomY))
                     )
                     .opacity(on ? 1 : 0)
                     .allowsHitTesting(on)
@@ -972,7 +991,7 @@ struct HGNavPlaced: ViewModifier {
                             .gesture(
                                 SpatialTapGesture().onEnded { v in
                                     let nx = min(max(v.location.x / max(g.size.width, 1), 0.06), 0.94)
-                                    let ny = min(max(v.location.y / max(g.size.height, 1), 0.06), 0.94)
+                                    let ny = min(max(v.location.y / max(canvasH, 1), 0.06), 0.94)
                                     posX = Double(nx)
                                     posY = Double(ny)
                                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
