@@ -172,10 +172,10 @@ final class DYAmbientFrameView: UIView {
             // 底图：缩到 540 宽再轻微柔化（够清能看出是同一画面，又不至于占满 CPU）
             var shot: UIImage?
             if let me = self, me.active, me.window != nil, !me.covered {
-                let w: CGFloat = 540
+                let w: CGFloat = 360
                 let sc = w / max(src.extent.width, 1)
                 let small = src.transformed(by: CGAffineTransform(scaleX: sc, y: sc))
-                let soft = small.clampedToExtent().applyingGaussianBlur(sigma: 1.2).cropped(to: small.extent)
+                let soft = small.clampedToExtent().applyingGaussianBlur(sigma: 3.4).cropped(to: small.extent)
                 if let cg = Self.ci.createCGImage(soft, from: soft.extent) { shot = UIImage(cgImage: cg) }
             }
             DispatchQueue.main.async {

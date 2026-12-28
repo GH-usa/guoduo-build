@@ -298,7 +298,7 @@ struct HGPlayerScreen: View {
                 // 上下黑边：全透明——直接透出这一段视频本身的画面（逐帧取帧垫底，不压黑）
                 if let s = session.slot(for: session.index) {
                     DYAmbientBackdrop(player: s.player, output: s.output, active: true,
-                                      dim: 0, fillWidth: fillWidth, seed: nil)
+                                      dim: 0.28, fillWidth: fillWidth, seed: nil)
                         .ignoresSafeArea()
                 } else {
                     Color.black
