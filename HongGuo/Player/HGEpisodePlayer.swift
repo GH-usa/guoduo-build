@@ -449,6 +449,7 @@ final class HGPlaybackSession {
 
     func go(to i: Int) {
         guard episodes.indices.contains(i), i != index else { return }
+        coldReloads = 0
         save(force: true)
         lockedBoost = false
         load(i, at: 0)
@@ -938,13 +939,14 @@ final class HGPlaybackSession {
             clock.seek(offset, playing: false, rate: Double(effectiveRate))
             prime(item)
         } else {
-            // 切集那一下：新集还没缓冲够就 play() → AVPlayer 会拿半解的帧铺屏，表现为切集掉帧 / 画面冻住几秒。
-            // 缓冲够（或本地文件已在手）直接播；不够就先挂 0 速率让解码管线照样跑，等下面的缓冲看门狗续上。
+            // 别再挂 0 速率了：rate = 0 时 AVPlayer 完全停止拉数据，isPlaybackLikelyToKeepUp 永远起不来，
+            // 看门狗既等不到缓冲也不会自己开播 → 自动换下一集后永久冻在第一帧（build101「切集卡死」的真凶）。
+            // 直接按倍速起播，让 AVPlayer 自己按需等待/续传；缓冲看门狗只负责兜底（踢一脚 / 整集重装）。
             let enough = item.isPlaybackLikelyToKeepUp && bufferedEnd(item, at: offset) - offset >= 1
-            player.playImmediately(atRate: enough ? effectiveRate : 0)
+            player.playImmediately(atRate: effectiveRate)
             isPlaying = true
             clock.seek(offset, playing: true, rate: Double(effectiveRate))
-            if !enough { armStartupWait(item) }
+            armStartupWait(item, base: offset, cold: !enough)
         }
         save(force: true)
         updateNowPlaying()
@@ -955,6 +957,8 @@ final class HGPlaybackSession {
     private var stallObserver: NSObjectProtocol?
     private var stallTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
+    /// 起播彻底失败时整集重装的次数（防无限递归）
+    private var coldReloads = 0
     /// 本集已自动切走（防「播完通知」重复触发切两次集）
     private var autoAdvancing = false
 
@@ -966,31 +970,80 @@ final class HGPlaybackSession {
         }
     }
 
-    // 切集时新集还没缓冲够：先挂 0 速率，够了自己续上（不转圈、不打断，只是晚几百毫秒看到画面）
-    private func armStartupWait(_ item: AVPlayerItem) {
+    // 起播看门狗：新集挂上后盯「到底有没有真的动起来」。
+    // 老版本缓冲不够时把 player 挂在 rate = 0 上等，可 AVPlayer 一旦 rate = 0 就不再拉数据，
+    // 缓冲永远涨不起来 → 看门狗永远等不到、画面永久冻在第一帧（自动换集「卡住不动」的真凶）。
+    // 现在起播一律 rate > 0，看门狗只做三件事：确认动了、没动踢一脚、还不行整集重装。
+    private func armStartupWait(_ item: AVPlayerItem, base: Double, cold: Bool) {
         if let startTask { startTask.cancel() }   // 上一集的等待作废
+        let t0 = CACurrentMediaTime()
         startTask = Task { [weak self] in
             defer { if !Task.isCancelled { self?.startTask = nil } }
-            var waited = 0.0
+            var kicked = false
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(80))
+                try? await Task.sleep(for: .milliseconds(100))
                 guard let self, !Task.isCancelled else { return }
-                guard self.player.currentItem === item, !self.stopped, !self.suspended, !self.userPaused else { return }
-                let pos = self.position
-                if item.isPlaybackLikelyToKeepUp, self.bufferedEnd(item, at: pos) - pos >= 1 {
-                    // 已经切到下一集/被别处控制了就别再插手
-                    // 只续自己挂的 0 速率；别动用户暂停或别处正在等缓冲的状态
-                    if self.player.rate == 0, self.isPlaying {
-                        self.player.rate = Float(self.effectiveRate)
-                    }
+                guard self.player.currentItem === item else { return }
+                guard !self.stopped, !self.suspended, !self.userPaused, self.pendingStop == nil else { return }
+                if item.status == .failed {
+                    HGTrace.log("player ep\(self.index + 1) 起播失败：\(item.error?.localizedDescription ?? "未知")")
+                    self.coldReload(item)
                     return
                 }
-                if item.status == .failed { return }
-                waited += 0.08
-                // 兜底：3 秒还没起来就当卡住处理（走现成的缓冲恢复）
-                if waited > 3 { self.recoverStall(item); return }
+                let el = CACurrentMediaTime() - t0
+                let pos = self.player.currentTime().seconds
+                let moved = pos.isFinite && abs(pos - base) > 0.25
+                if self.player.timeControlStatus == .playing {
+                    if abs(self.player.rate - self.effectiveRate) > 0.01 {
+                        self.player.rate = self.effectiveRate          // 倍速被谁改回去就改回来
+                    }
+                    if moved {
+                        if cold { self.status = nil }
+                        self.coldReloads = 0
+                        HGTrace.log("player ep\(self.index + 1) 起播成功（\(Int(el * 1000))ms）")
+                        return
+                    }
+                }
+                // 2 秒还没动：踢一脚（重新 play + 微 seek），逼 AVPlayer 重新发请求
+                if !kicked, el > 2 {
+                    kicked = true
+                    HGTrace.log("player ep\(self.index + 1) 起播 \(Int(el))s 没动（tcs=\(self.player.timeControlStatus.rawValue) 已缓冲 \(Int(self.bufferedEnd(item, at: max(0, pos))))s），踢一脚")
+                    let at = pos.isFinite && pos > 0 ? pos : base
+                    self.player.seek(to: CMTime(seconds: max(0, at) + 0.05, preferredTimescale: 600),
+                                     toleranceBefore: .zero, toleranceAfter: .zero)
+                    self.player.playImmediately(atRate: self.effectiveRate)
+                }
+                // 7 秒还不行：预装/连接那套基本废了，整集按原位重装
+                if el > 7 {
+                    HGTrace.log("player ep\(self.index + 1) 起播 7s 没动，整集重装")
+                    self.coldReload(item)
+                    return
+                }
+                if el > 16 {
+                    HGTrace.log("player ep\(self.index + 1) 起播彻底失败")
+                    self.status = "这一集加载不出来，划走换一集再回来"
+                    return
+                }
             }
         }
+    }
+
+    /// 起播/缓冲彻底没动静：丢掉预装的那份，按当前位置整集重装（最多两次，防无限循环）
+    private func coldReload(_ item: AVPlayerItem) {
+        guard player.currentItem === item, !stopped, !suspended, !userPaused else { return }
+        guard coldReloads < 2 else {
+            status = "这一集加载不出来，划走换一集再回来"
+            return
+        }
+        coldReloads += 1
+        let pos = player.currentTime().seconds
+        HGTrace.log("player ep\(index + 1) 整集重载 #\(coldReloads)，从 \(Int(pos.isFinite ? max(0, pos) : 0))s 起")
+        stallTask?.cancel(); stallTask = nil
+        startTask?.cancel(); startTask = nil
+        standby?.player.pause()
+        standby = nil
+        streamLoader = nil
+        load(index, at: pos.isFinite && pos > 0 ? pos : 0)
     }
 
     private func recoverStall(_ item: AVPlayerItem) {
@@ -1001,6 +1054,7 @@ final class HGPlaybackSession {
         stallTask = Task { [weak self] in
             // 被 watchStall / stop 取消时那边已清空，别把新换上的任务清掉
             defer { if !Task.isCancelled { self?.stallTask = nil } }
+            var lastNudge = 0.0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(500))
                 guard let self, !Task.isCancelled else { return }
@@ -1019,7 +1073,26 @@ final class HGPlaybackSession {
                 let pos = self.player.currentTime().seconds
                 let dur = item.duration.seconds
                 let need = dur.isFinite && dur > 0 ? min(3, max(0.3, dur - pos - 0.2)) : 3
-                guard self.bufferedEnd(item, at: pos) - pos >= need || item.isPlaybackLikelyToKeepUp else { continue }
+                if self.bufferedEnd(item, at: pos) - pos < need, !item.isPlaybackLikelyToKeepUp {
+                    // 不能光等：player 一旦停着就不再拉流，越等越死。先自己催，6 秒还没进展就整集重装。
+                    let stuck = CACurrentMediaTime() - t0
+                    if self.player.timeControlStatus == .paused {
+                        self.player.playImmediately(atRate: self.effectiveRate)
+                    }
+                    if stuck > 1.5, stuck - lastNudge > 2 {
+                        lastNudge = stuck
+                        HGTrace.log("player ep\(self.index + 1) 缓冲 \(Int(stuck))s 没进展，催一次")
+                        self.player.seek(to: CMTime(seconds: max(0, pos) + 0.05, preferredTimescale: 600),
+                                         toleranceBefore: .zero, toleranceAfter: .zero)
+                    }
+                    if stuck > 6 {
+                        HGTrace.log("player ep\(self.index + 1) 缓冲 6s 无进展，整集重装")
+                        done()
+                        self.coldReload(item)
+                        return
+                    }
+                    continue
+                }
                 HGTrace.log("player ep\(self.index + 1) 缓冲够了接着放 pos=\(Int(pos)) 等了 \(Int((CACurrentMediaTime() - t0) * 1000))ms")
                 done()
                 self.player.playImmediately(atRate: self.effectiveRate)
