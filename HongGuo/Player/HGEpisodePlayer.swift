@@ -1010,7 +1010,7 @@ final class HGPlaybackSession {
                     HGTrace.log("player ep\(self.index + 1) 起播 \(Int(el))s 没动（tcs=\(self.player.timeControlStatus.rawValue) 已缓冲 \(Int(self.bufferedEnd(item, at: max(0, pos))))s），踢一脚")
                     let at = pos.isFinite && pos > 0 ? pos : base
                     self.player.seek(to: CMTime(seconds: max(0, at) + 0.05, preferredTimescale: 600),
-                                     toleranceBefore: .zero, toleranceAfter: .zero)
+                                     toleranceBefore: .zero, toleranceAfter: .zero) { _ in }
                     self.player.playImmediately(atRate: self.effectiveRate)
                 }
                 // 7 秒还不行：预装/连接那套基本废了，整集按原位重装
@@ -1083,7 +1083,7 @@ final class HGPlaybackSession {
                         lastNudge = stuck
                         HGTrace.log("player ep\(self.index + 1) 缓冲 \(Int(stuck))s 没进展，催一次")
                         self.player.seek(to: CMTime(seconds: max(0, pos) + 0.05, preferredTimescale: 600),
-                                         toleranceBefore: .zero, toleranceAfter: .zero)
+                                         toleranceBefore: .zero, toleranceAfter: .zero) { _ in }
                     }
                     if stuck > 6 {
                         HGTrace.log("player ep\(self.index + 1) 缓冲 6s 无进展，整集重装")
