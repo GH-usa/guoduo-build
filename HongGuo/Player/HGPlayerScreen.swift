@@ -507,6 +507,19 @@ struct HGPlayerScreen: View {
 
     /// 详情里点了某一集：同一集接着放，别的集直接切过去
     private func playFromDetail(_ r: HGPlayerRequest) {
+        // 详情里切到了别的季：整个会话换成那一季（同 continueNextSeason），不是同一部剧里换集
+        if r.series.series_id != session.series.series_id {
+            let old = session
+            resumeAfterDetail = false
+            old.stop()
+            let fresh = HGPlaybackSession.session(for: r)
+            fresh.onSeriesEnd = { continueNextSeason() }
+            session = fresh
+            page = r.index
+            detailShown = false
+            fresh.start()
+            return
+        }
         if r.index != session.index {
             if resumeAfterDetail { session.resumeIfSuspended() }   // 先解除挂起，新的一集照常自动开播
             resumeAfterDetail = false
@@ -1733,11 +1746,9 @@ struct HGPlayerScreen: View {
 
     private func setOrientation(landscape on: Bool) {
         landscape = on
-        if DYDuoMetrics.isDuoHardware {
-            HGOrientation.manualMask = on ? .landscape : nil
-        } else {
-            HGOrientation.allowLandscape = on
-        }
+        // 所有机型都把方向锁进允许集合：否则切出 App / 下拉通知再回来，系统按握持姿态把界面转回竖屏
+        HGOrientation.manualMask = on ? .landscape : nil
+        HGOrientation.allowLandscape = on
         guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscapeRight : .portrait))
         scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
@@ -2061,7 +2072,7 @@ final class HGPlayerLayerView: UIView {
     nonisolated(unsafe) static var followsSensor = false
     /// 触控板「锁定」开着时，界面方向冻结在当下这个方向，不再跟握持姿态转；nil = 不冻结
     nonisolated(unsafe) static var frozenMask: UIInterfaceOrientationMask?
-    /// 播放页「更多 → 横屏」手动锁成横屏（Duo 用；普通 iPhone 走 allowLandscape）。离开播放页自动解锁
+    /// 播放页「更多 → 横屏」手动锁成横屏（各机型通用）。离开播放页自动解锁
     nonisolated(unsafe) static var manualMask: UIInterfaceOrientationMask?
     static func setFrozen(_ on: Bool) {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
