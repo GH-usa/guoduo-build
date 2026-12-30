@@ -490,8 +490,10 @@ struct HGNavCapsule: View {
     /// 胶囊在屏幕左半边时，面板改左对齐，避免出屏
     private var panelOnLeft: Bool { posX > 0 ? posX < 0.45 : onLeft }
     private var panelAlignment: Alignment {
+        // 整剧播放页那颗只有一格：面板正对胶囊居中弹，不再贴左/右边缘（原来会横跨半屏还出屏）
+        if playerStyle { return .top }
         // 统一贴胶囊上沿，再由 panelOffsetY 决定往上/往下并夹在屏内
-        panelOnLeft ? .topLeading : .topTrailing
+        return panelOnLeft ? .topLeading : .topTrailing
     }
 
     /// 「更多」格中心：距胶囊右端的距离
@@ -499,6 +501,7 @@ struct HGNavCapsule: View {
 
     /// 尖角中心距面板右端的距离（跟着「更多」格走）
     private var tailFromTrailing: CGFloat {
+        if playerStyle { return panelWidth / 2 }
         var x = moreCenterFromTrailing
         if panelOnLeft { x = panelWidth - (capsuleWidth - moreCenterFromTrailing) }
         return min(panelWidth - 28, max(28, x))
