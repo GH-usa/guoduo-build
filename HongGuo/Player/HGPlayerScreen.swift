@@ -1736,8 +1736,34 @@ struct HGVideoLayer: UIViewRepresentable {
         shown.setObject(tag as NSString, forKey: p)
     }
 
+    /// 画面层的体检摘要（供会话的画面哨兵打日志）
+    static func diagnostic(_ p: AVPlayer) -> String {
+        guard let v = views.object(forKey: p) else { return "层=无" }
+        let l = v.playerLayer
+        return "层=\(l.player === p ? "同位" : "错位") 层就绪=\(l.isReadyForDisplay ? "是" : "否") 层透明=\(String(format: "%.1f", Double(l.opacity)))"
+    }
+
+    /// 踢一脚画面层：重算尺寸/重力，并让它重新上报一次就绪（KVO 漏报也能救回来）
+    static func nudge(_ p: AVPlayer) {
+        guard let v = views.object(forKey: p) else { return }
+        if v.playerLayer.player !== p {
+            v.playerLayer.player = p
+            v.watchItem()
+        } else if !v.playerLayer.isReadyForDisplay {
+            // 层拿不到帧：摘一次再挂回，逼它重建渲染管线、重新回调 readyForDisplay
+            v.playerLayer.player = nil
+            v.playerLayer.player = p
+            v.watchItem()
+        }
+        v.applyGravity()
+        v.reportReady()
+    }
+
     func makeUIView(context: Context) -> HGPlayerLayerView {
-        if let v = Self.views.object(forKey: player) {
+        // 只认「同一条目」的复用（预热页 → 播放页的转正）：不同集共用同一个 AVPlayer 时，
+        // 从前这里会 removeFromSuperview 把别人页面上的画面层拽走 → 正在看的那一页黑屏，
+        // 声音照常（画面层被搬到隔壁页去了）。条目不同就新建一块，各自安好。
+        if let v = Self.views.object(forKey: player), !readyTag.isEmpty, v.readyTag == readyTag {
             v.removeFromSuperview()
             if v.playerLayer.player !== player { v.playerLayer.player = player; v.watchItem() }
             v.container = container
@@ -1748,6 +1774,9 @@ struct HGVideoLayer: UIViewRepresentable {
             return v
         }
         let v = HGPlayerLayerView()
+        if !readyTag.isEmpty {
+            HGTrace.log("画面层 新建 tag=\(readyTag.prefix(10)) 同播器已有层=\(Self.views.object(forKey: player) != nil ? "是" : "否")")
+        }
         Self.views.setObject(v, forKey: player)
         v.playerLayer.player = player
         v.watchItem()

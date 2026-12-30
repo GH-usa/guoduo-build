@@ -923,6 +923,15 @@ final class HGPlaybackSession {
         imageGenerator = gen
         seekPreviewImage = nil
         Task { [weak self] in
+            // 装配体检：下一个「有声音没画面」的包里，这行能直接看出源到底有没有视频轨、是什么编码
+            let vts = (try? await asset.loadTracks(withMediaType: .video)) ?? []
+            let ats = (try? await asset.loadTracks(withMediaType: .audio)) ?? []
+            var fourcc = "-"
+            if let t = vts.first, let fds = try? await t.load(.formatDescriptions),
+               let fd = fds.first {
+                fourcc = Self.fourcc(fd.mediaSubType)
+            }
+            HGTrace.log("装配 视频轨=\(vts.count) 音频轨=\(ats.count) 编码=\(fourcc) 可播=\(asset.isPlayable)")
             if let track = try? await asset.loadTracks(withMediaType: .video).first,
                let (size, transform) = try? await track.load(.naturalSize, .preferredTransform) {
                 let r = size.applying(transform)
@@ -973,6 +982,10 @@ final class HGPlaybackSession {
     private var coldReloads = 0
     /// 本集已自动切走（防「播完通知」重复触发切两次集）
     private var autoAdvancing = false
+    /// 画面哨兵：有声音没画面（层一直不报就绪）时自己救
+    private var picTask: Task<Void, Never>?
+    private var picReinstalled = false
+    private var picNudges = 0
 
     private func watchStall(_ item: AVPlayerItem) {
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
@@ -1014,6 +1027,7 @@ final class HGPlaybackSession {
                         if cold { self.status = nil }
                         self.coldReloads = 0
                         HGTrace.log("player ep\(self.index + 1) 起播成功（\(Int(el * 1000))ms）")
+                        self.armPictureWatch()
                         return
                     }
                 }
@@ -1107,7 +1121,73 @@ final class HGPlaybackSession {
         }
     }
 
-    private func disarmLiveWatch() { liveTask?.cancel(); liveTask = nil }
+    private func disarmLiveWatch() { liveTask?.cancel(); liveTask = nil; picTask?.cancel(); picTask = nil }
+
+    /// 画面哨兵：音频在走、层却一直没报「出画面」时，每 0.5s 体检一次并自己救
+    /// ① 条目有尺寸但层没报 → 让画面层重算/重绑一次（KVO 漏报也能救）
+    /// ② 播放 3s 尺寸仍是 0（= 条目里没有可播的视频轨）→ 换条重装一次
+    /// ③ 12s 还不出画面 → 推荐流跳下一部，其它页面提示并停住
+    private func armPictureWatch() {
+        picTask?.cancel()
+        picReinstalled = false
+        picNudges = 0
+        let gen = liveGen
+        picTask = Task { @MainActor [weak self] in
+            var n = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                guard let self, !Task.isCancelled, self.liveGen == gen else { return }
+                n += 1
+                if self.displayReady { return }
+                guard self.player.timeControlStatus == .playing, self.player.rate > 0 else {
+                    if n > 240 { return }
+                    continue
+                }
+                guard self.position > 1.0 else { continue }
+                let item = self.player.currentItem
+                let size = item?.presentationSize ?? .zero
+                let vt = item?.tracks.filter { $0.mediaType == .video }.count ?? 0
+                if n % 2 == 1 {
+                    HGTrace.log("画面哨 \(Int(self.position))s 尺寸=\(Int(size.width))x\(Int(size.height)) 视频轨=\(vt) 档=\(self.playingTier) 条目=\(Self.itemState(item)) \(HGVideoLayer.diagnostic(self.player))")
+                }
+                if size.width > 1 {
+                    if n % 3 == 1, self.picNudges < 3 {
+                        self.picNudges += 1
+                        HGTrace.log("画面哨 有尺寸但层没就绪 → 踢画面层 第\(self.picNudges)次")
+                        HGVideoLayer.nudge(self.player)
+                    }
+                } else if n >= 6, !self.picReinstalled {
+                    self.picReinstalled = true
+                    HGTrace.log("画面哨 3s 无画面（视频轨 \(vt)，尺寸 0）→ 换条重装")
+                    self.status = "画面没出来，正在换条重试…"
+                    if let it = item { self.coldReload(it) }
+                }
+                if n >= 24 {
+                    HGTrace.log("画面哨 12s 仍无画面 → \(self.feedMode ? "跳下一部" : "停住提示")")
+                    self.status = "这一部画面出不来（声音正常）"
+                    if self.feedMode { self.onFeedEnd?() } else { self.player.pause() }
+                    return
+                }
+            }
+        }
+    }
+
+    /// 四字符编码 → 可读串（hvc1 / avc1 / av01 …）
+    static func fourcc(_ c: FourCharCode) -> String {
+        let b = [UInt8((c >> 24) & 255), UInt8((c >> 16) & 255), UInt8((c >> 8) & 255), UInt8(c & 255)]
+        let s = String(bytes: b, encoding: .isoLatin1) ?? ""
+        return s.trimmingCharacters(in: .whitespaces)
+    }
+
+    static func itemState(_ i: AVPlayerItem?) -> String {
+        guard let i else { return "无条目" }
+        switch i.status {
+        case .readyToPlay: return "就绪"
+        case .failed: return "失败:\(i.error?.localizedDescription ?? "-")"
+        case .unknown: return "未知"
+        @unknown default: return "?"
+        }
+    }
 
     /// 起播/缓冲彻底没动静：丢掉预装的那份，按当前位置整集重装（最多两次，防无限循环）
     private func coldReload(_ item: AVPlayerItem) {
