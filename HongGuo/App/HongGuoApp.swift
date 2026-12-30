@@ -249,7 +249,9 @@ struct HGRootView: View {
                             .tint(HGTheme.accent)
                             // 推荐页横屏不显示主菜单胶囊（视频右侧是点赞那排 + 返回键）
                             .environment(\.hgSideRail, sideRail && t != .feed)
-                            .environment(\.hgFeedFront, tab == .feed)
+                            // 详情/全屏播放盖在推荐页上时，推荐页不算“在前台”：它的播放器要停，
+                            // 否则两部片子一起响（用户反馈的「双声音」）
+                            .environment(\.hgFeedFront, tab == .feed && router.detail == nil && router.player == nil)
                             .toolbarBackground(t == .feed ? .hidden : .automatic, for: .tabBar)
                             .toolbarColorScheme(t == .feed || (t == .discover && homeStyle == HGHomeStyle.shelf.rawValue) ? .dark : nil, for: .tabBar)
                             // 推荐页横竖屏都不显示主菜单；靠视频上的返回键回发现
@@ -358,17 +360,23 @@ struct HGRootView: View {
                 }
             }
             .sheet(isPresented: $router.settings) {
-                NavigationStack {
-                    HGMineSettings(signedIn: settingsSignedIn, onLogout: {
-                        Task {
-                            HGLibrary.shared.switchAccount(nil)
-                            router.settings = false
-                            try? await HGAPI.logout()
-                        }
-                    })
-                }
+                HGSettingsSheet(signedIn: settingsSignedIn, onLogout: {
+                    Task {
+                        HGLibrary.shared.switchAccount(nil)
+                        router.settings = false
+                        try? await HGAPI.logout()
+                    }
+                })
                 .presentationDetents([.large])
                 .task { settingsSignedIn = (try? await HGAPI.accountStatus())?.signedIn == true }
+            }
+            // 设置和详情别叠在一起弹：同一条视图上同时开两个 sheet，iOS 会只认一个，
+            // 剩下的那个按“完成”/下滑都退不掉（用户反馈「卡在设置界面出不去了」）
+            .onChange(of: router.settings) { _, on in
+                if on, router.detail != nil { router.detail = nil }
+            }
+            .onChange(of: router.detail) { _, d in
+                if d != nil, router.settings { router.settings = false }
             }
             .overlay {
                 if sideRail && tab != .feed {
@@ -469,6 +477,25 @@ extension View {
             guard id != nil, let r = request.wrappedValue else { return }
             HGRootRouter.shared.player = r
             request.wrappedValue = nil
+        }
+    }
+}
+
+/// 设置面板的统一外壳：右上角永远有一个「完成」，不管是从推荐页、详情页还是播放页弹出来的，
+/// 都能退出去（之前只有下滑手势，一旦被别的 sheet 叠住就「卡在设置界面出不去」）。
+struct HGSettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let signedIn: Bool
+    let onLogout: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            HGMineSettings(signedIn: signedIn, onLogout: onLogout)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("完成") { dismiss() }.fontWeight(.semibold)
+                    }
+                }
         }
     }
 }

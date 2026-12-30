@@ -558,6 +558,15 @@ final class HGPlaybackSession {
         clock.userToggle(position, playing: false, rate: Double(effectiveRate))
     }
 
+    /// 被别人抢了麦克风：停住，但不往观看记录里写「暂停」事件（回到那一屏会自己续上）
+    func hush() {
+        guard !suspended else { return }
+        suspended = true
+        disarmLiveWatch()
+        player.pause()
+        isPlaying = false
+    }
+
     /// 暂停的 AVPlayer 不会自己解第一帧：item 就绪后 preroll，滑过来直接是画面、马上能播
     private func prime(_ item: AVPlayerItem) {
         primeObs?.invalidate(); primeObs = nil
@@ -793,6 +802,8 @@ final class HGPlaybackSession {
                 guard let self else { HGScreenAwake.set(key, false); return }   // 会话没了，别把常亮留下
                 guard self.player === p, !self.stopped else { return }
                 HGScreenAwake.set(key, on)
+                // 同一时刻只允许一路响：这台开响就把别人挂起（详情页/全屏页/推荐页叠在一起时最容易「双声音」）
+                HGAudioBus.note(self, playing: on)
             }
         }
     }
@@ -1394,5 +1405,27 @@ enum HGStill {
         gen.requestedTimeToleranceAfter = tol
         guard let (cg, _) = try? await gen.image(at: req.time) else { return nil }
         return UIImage(cgImage: cg)
+    }
+}
+
+/// 全局「只允许一路响」：某台会话真的开响时，把其它正在响的会话先挂起。
+/// 不拆除、不算用户暂停，回到那一屏时会自己续上；预热/待命那几台是静音的，不参与。
+@MainActor
+enum HGAudioBus {
+    private final class Box {
+        weak var s: HGPlaybackSession?
+        init(_ s: HGPlaybackSession) { self.s = s }
+    }
+    private static var live: [ObjectIdentifier: Box] = [:]
+
+    static func note(_ s: HGPlaybackSession, playing: Bool) {
+        live = live.filter { $0.value.s != nil }
+        guard playing, !s.player.isMuted else { return }
+        live[ObjectIdentifier(s)] = Box(s)
+        for (k, b) in live where k != ObjectIdentifier(s) {
+            guard let o = b.s, !o.player.isMuted, o.player.timeControlStatus != .paused else { continue }
+            HGTrace.log("总音：这一路要响，先把另一路挂起")
+            o.hush()
+        }
     }
 }
