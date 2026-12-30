@@ -67,6 +67,7 @@ struct HGPlayerScreen: View {
     @AppStorage(DYVideoAmbient.key) private var ambientLevel = DYVideoAmbient.defaultLevel
     /// 遮罩兜底：首帧海报压在画面层上时，起播 2 秒后无条件掀开（防止陈旧的「显示就绪」标志把画面糊死）
     @State private var posterHold = true          // 首帧海报/接力帧是否还在顶（就绪后淡出，最多 1.8 秒）
+    @State private var posterHoldToken = 0        // 复位占位计时用（每次切页重新起算，防止旧计时把新的顶掉）
     /// 环境光：本剧封面做的静止模糊图
     @State private var coverArt: UIImage?
     /// 极简模式（DouDuo 同款）：不显示菜单栏和标题，只留右下一颗带进度外圈的返回圆键；
@@ -681,6 +682,17 @@ struct HGPlayerScreen: View {
 
     // MARK: 一页
 
+    /// 首帧海报/接力帧的兜底计时（每次切到这一页就重新起算）：最多顶 1.8 秒就撤走，
+    /// 免得某个陈旧的「显示就绪」标志、或重新挂载的画面层一直不上报 ready 时把画面永远糊住（有声无画）
+    private func armPosterHold() {
+        posterHoldToken += 1
+        let token = posterHoldToken
+        posterHold = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            if posterHoldToken == token { posterHold = false }
+        }
+    }
+
     @ViewBuilder
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         let displayReady: Bool = session.isDisplayReady(i)
@@ -716,11 +728,7 @@ struct HGPlayerScreen: View {
                     .opacity(displayReady || !posterHold ? 0 : 1)
                     .animation(.easeOut(duration: 0.25), value: displayReady)
                     .animation(.easeOut(duration: 0.25), value: posterHold)
-                    .onAppear {
-                        // 兜底：某个陈旧的「显示就绪」标志，或画面层重新挂载后一直不上报 ready 时，
-                        // 最多顶 1.8 秒就撤走，免得把画面永远糊住（有声无画）。
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { posterHold = false }
-                    }
+                    .onAppear { armPosterHold() }
                     .allowsHitTesting(false)
             } else if !displayReady, session.slot(for: i) != nil || session.posters[ep.vid] == nil {
                 if let poster = session.posters[ep.vid] {
@@ -791,6 +799,11 @@ struct HGPlayerScreen: View {
             }
         }
         .clipped()
+        // 每次切到这一页都重新起算「占位图最多顶 1.8 秒」的计时。以前只在第一次出现时算过一次，
+        // 第二部起 posterHold 永远是 false，占位图直接不显示 —— 切换时就是黑底 + 糊封面闪一下
+        .onChange(of: i == session.index, initial: true) { _, isCurrent in
+            if isCurrent { armPosterHold() }
+        }
         // 推荐页：菜单栏不画在这一页里（页会跟着手指滑）——交给推荐页，画在滚动视图外面的固定层（DouDuo DYActiveVideoActionsKey 同款）
         .preference(key: HGFeedChromeKey.self,
                     value: feed != nil && i == session.index ? HGFeedChrome(id: ep.vid, size: size, view: AnyView(chromeLayer(ep)), bare: clean || (minimal && !pausedByUser)) : nil)

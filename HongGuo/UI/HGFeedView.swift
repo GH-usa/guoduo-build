@@ -601,8 +601,10 @@ struct HGFeedView: View {
         // 当前这部开播后再备下一部（不跟它抢解码）
         let next = model.items[safe: idx + 1]
         Task { @MainActor in
-            // 当前这部稳定播过 2 秒再备下一部（真机：一开播就预热下一部，两个播放器抢解码，当前这部会跳回开头）
-            for _ in 0..<100 where sessionID == id && (session?.position ?? 0) < 2 { try? await Task.sleep(for: .milliseconds(100)) }
+            // 当前这部出画后再备下一部（1.0 秒 ≈ 首帧已显示 + 缓冲领先一小段；真机：一开播就预热下一部，
+            // 两个播放器抢解码，当前这部会跳回开头）。以前要等满 2 秒，快速滑动时永远备不上，
+            // 每次切换都得从头冷启，画面上就是那一下「黑底 + 糊封面」的闪
+            for _ in 0..<100 where sessionID == id && (session?.position ?? 0) < 1.0 { try? await Task.sleep(for: .milliseconds(100)) }
             guard sessionID == id, warmID == nil, let next, next.id != id else { return }
             let w = makeSession(next)
             w.suspend()
