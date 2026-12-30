@@ -1047,7 +1047,8 @@ final class HGPlaybackSession {
         let t0 = CACurrentMediaTime()
         startTask = Task { [weak self] in
             defer { if !Task.isCancelled { self?.startTask = nil } }
-            var kicked = false
+            var kicks = 0
+            var lastKick = -1.0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard let self, !Task.isCancelled else { return }
@@ -1073,10 +1074,12 @@ final class HGPlaybackSession {
                         return
                     }
                 }
-                // 2 秒还没动：踢一脚（重新 play + 微 seek），逼 AVPlayer 重新发请求
-                if !kicked, el > 2 {
-                    kicked = true
-                    HGTrace.log("player ep\(self.index + 1) 起播 \(Int(el))s 没动（tcs=\(self.player.timeControlStatus.rawValue) 已缓冲 \(Int(self.bufferedEnd(item, at: max(0, pos))))s），踢一脚")
+                // 0.5 秒还没动：踢一脚（重新 play + 微 seek），逼 AVPlayer 重新发请求
+                // 真机：转正那一刻 rate=1 但时间轴不往前走，原来要等 2 秒才踢，用户看到的就是「下一集开头卡一下」。
+                if kicks < 2, el > 0.5, self.player.timeControlStatus == .playing, el - lastKick > (kicks == 0 ? 0.0 : 1.4) {
+                    kicks += 1
+                    lastKick = el
+                    HGTrace.log("player ep\(self.index + 1) 起播 \(Int(el * 1000))ms 没动（tcs=\(self.player.timeControlStatus.rawValue) 已缓冲 \(Int(self.bufferedEnd(item, at: max(0, pos))))s），踢一脚 第\(kicks)次")
                     let at = pos.isFinite && pos > 0 ? pos : base
                     self.player.seek(to: CMTime(seconds: max(0, at) + 0.05, preferredTimescale: 600),
                                      toleranceBefore: .zero, toleranceAfter: .zero) { _ in }
@@ -1180,7 +1183,12 @@ final class HGPlaybackSession {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 guard let self, !Task.isCancelled, self.liveGen == gen else { return }
                 n += 1
-                if self.displayReady { return }
+                let tag = self.episode.vid
+                if self.displayReady || HGVideoLayer.isShowing(self.player, tag: tag) {
+                    // 层已经在窗口里出画了，只是「就绪上报」被旁边的页/新装的层冲掉了 —— 直接补齐，别再踢
+                    if !self.displayReady { self.setDisplayReady(true, for: self.player) }
+                    return
+                }
                 guard self.player.timeControlStatus == .playing, self.player.rate > 0 else {
                     if n > 240 { return }
                     continue
@@ -1190,13 +1198,13 @@ final class HGPlaybackSession {
                 let size = item?.presentationSize ?? .zero
                 let vt = item?.tracks.filter { $0.assetTrack?.mediaType == .video }.count ?? 0
                 if n % 2 == 1 {
-                    HGTrace.log("画面哨 \(Int(self.position))s 尺寸=\(Int(size.width))x\(Int(size.height)) 视频轨=\(vt) 档=\(self.playingTier) 条目=\(Self.itemState(item)) \(HGVideoLayer.diagnostic(self.player))")
+                    HGTrace.log("画面哨 \(Int(self.position))s 尺寸=\(Int(size.width))x\(Int(size.height)) 视频轨=\(vt) 档=\(self.playingTier) 条目=\(Self.itemState(item)) \(HGVideoLayer.diagnostic(self.player, tag: tag))")
                 }
                 if size.width > 1 {
                     if n % 3 == 1, self.picNudges < 3 {
                         self.picNudges += 1
-                        HGTrace.log("画面哨 有尺寸但层没就绪 → 踢画面层 第\(self.picNudges)次")
-                        HGVideoLayer.nudge(self.player)
+                        HGTrace.log("画面哨 有尺寸但层没就绪 → 踢画面层 第\(self.picNudges)次 集=\(tag.prefix(10))")
+                        HGVideoLayer.nudge(self.player, tag: tag)
                     }
                 } else if n >= 6, !self.picReinstalled {
                     self.picReinstalled = true

@@ -741,9 +741,11 @@ struct HGPlayerScreen: View {
                     .opacity(displayReady || !posterHold ? 0 : 1)
                     .animation(.easeOut(duration: 0.25), value: displayReady)
                     .animation(.easeOut(duration: 0.25), value: posterHold)
-                    .onAppear { armPosterHold() }
+                    .onAppear { if !displayReady { armPosterHold() } }
+                    .onChange(of: displayReady) { _, ready in if ready { posterHold = false } }
                     .allowsHitTesting(false)
-            } else if !displayReady, session.slot(for: i) != nil || session.posters[ep.vid] == nil {
+            } else if !displayReady,
+                      !((session.slot(for: i)).map { HGVideoLayer.isShowing($0.player, tag: ep.vid) } ?? false) {
                 if let poster = session.posters[ep.vid] {
                     posterView(poster, size: size).allowsHitTesting(false)
                 } else {
@@ -1781,30 +1783,65 @@ struct HGVideoLayer: UIViewRepresentable {
     /// （每次翻页都新建一个）连带解码器全被图层表钉住，刷几十条就吃光内存。
     fileprivate static let views = NSMapTable<AVPlayer, HGPlayerLayerView>.weakToWeakObjects()
 
+    /// 活着的画面层清单（弱引用）。推荐流里一页一块画面层、却共用一个 AVPlayer，
+    /// 只按 player 记一块的话，后一页建层会把前一块顶掉 → 正在看那一页的体检/踢一脚
+    /// 全部落到别的页上（真机：一边播一边每 1 秒踢一次，踢到 12 秒判定「没画面」直接停住）。
+    fileprivate final class HGWeakLayer {
+        weak var view: HGPlayerLayerView?
+        init(_ v: HGPlayerLayerView) { view = v }
+    }
+    fileprivate static var liveLayers: [HGWeakLayer] = []
+    fileprivate static func track(_ v: HGPlayerLayerView) {
+        liveLayers.removeAll { $0.view == nil }
+        liveLayers.append(HGWeakLayer(v))
+        if liveLayers.count > 16 { liveLayers.removeFirst(liveLayers.count - 16) }
+    }
+    /// 取「这一路播放器 + 这一集」对应的那块画面层，优先已经在窗口里的
+    static func layer(_ p: AVPlayer, tag: String) -> HGPlayerLayerView? {
+        liveLayers.removeAll { $0.view == nil }
+        let same = liveLayers.compactMap { $0.view }.filter { $0.playerLayer.player === p }
+        if !tag.isEmpty {
+            if let hit = same.first(where: { $0.readyTag == tag && $0.window != nil }) { return hit }
+            if let hit = same.first(where: { $0.readyTag == tag }) { return hit }
+        }
+        if let hit = same.first(where: { $0.window != nil }) { return hit }
+        return views.object(forKey: p)
+    }
+
+    /// 这一集此刻是不是真的在屏幕上出画了（直接看画面层，不依赖上报时序）
+    static func isShowing(_ p: AVPlayer, tag: String) -> Bool {
+        guard let v = layer(p, tag: tag) else { return false }
+        return v.playerLayer.player === p && v.window != nil && v.playerLayer.isReadyForDisplay
+    }
+
     /// 已经出过画的 (player, tag)。SwiftUI 在「预热页 → 播放页」之间搬运画面层，或者临时重建一块新层时，
     /// isReadyForDisplay / presentationSize 会有一小段时间是 false，新层据此上报 false，播放页就会
-    /// 把模糊封面整个盖上来（切换瞬间闪一下剧名海报）。这里按 player+集记下「出过画」，
-    /// 新层直接继承，等真实状态跟上再更新。
-    fileprivate static let shown = NSMapTable<AVPlayer, NSString>.weakToStrongObjects()
+    /// 把模糊封面整个盖上来（切换瞬间闪一下剧名海报）。这里按 player + 集逐条记下「出过画」，
+    /// 同一路播放器换集时才重新等首帧（只记一条 tag 的话，旁边预热页一上报就把这条冲掉，
+    /// 正在播的这页会每隔两秒被封面盖一次 = 一直闪）。
+    fileprivate static let shown = NSMapTable<AVPlayer, NSMutableArray>.weakToStrongObjects()
     fileprivate static func wasShown(_ p: AVPlayer, tag: String) -> Bool {
-        guard !tag.isEmpty, let s = shown.object(forKey: p) else { return false }
-        return (s as String) == tag
+        guard !tag.isEmpty, let a = shown.object(forKey: p) else { return false }
+        return a.contains(tag)
     }
     fileprivate static func markShown(_ p: AVPlayer, tag: String) {
         guard !tag.isEmpty else { return }
-        shown.setObject(tag as NSString, forKey: p)
+        let a: NSMutableArray
+        if let x = shown.object(forKey: p) { a = x } else { a = NSMutableArray(); shown.setObject(a, forKey: p) }
+        if !a.contains(tag) { a.add(tag) }
+        while a.count > 12 { a.removeObject(at: 0) }
     }
 
     /// 画面层的体检摘要（供会话的画面哨兵打日志）
-    static func diagnostic(_ p: AVPlayer) -> String {
-        guard let v = views.object(forKey: p) else { return "层=无" }
+    static func diagnostic(_ p: AVPlayer, tag: String = "") -> String {
+        guard let v = layer(p, tag: tag) else { return "层=无" }
         let l = v.playerLayer
-        return "层=\(l.player === p ? "同位" : "错位") 层就绪=\(l.isReadyForDisplay ? "是" : "否") 层透明=\(String(format: "%.1f", Double(l.opacity)))"
+        return "层=\(l.player === p ? "同位" : "错位") 层就绪=\(l.isReadyForDisplay ? "是" : "否") 层透明=\(String(format: "%.1f", Double(l.opacity))) 层集=\(v.readyTag.prefix(10))"
     }
 
     /// 踢一脚画面层：重算尺寸/重力，并让它重新上报一次就绪（KVO 漏报也能救回来）
-    static func nudge(_ p: AVPlayer) {
-        guard let v = views.object(forKey: p) else { return }
+    static func nudge(_ p: AVPlayer, tag: String = "") {
+        guard let v = layer(p, tag: tag) else { return }
         if v.playerLayer.player !== p {
             v.playerLayer.player = p
             v.watchItem()
@@ -1816,6 +1853,7 @@ struct HGVideoLayer: UIViewRepresentable {
         }
         v.applyGravity()
         v.reportReady()
+        if !tag.isEmpty, v.playerLayer.isReadyForDisplay, v.window != nil { Self.markShown(p, tag: tag) }
     }
 
     func makeUIView(context: Context) -> HGPlayerLayerView {
@@ -1830,6 +1868,7 @@ struct HGVideoLayer: UIViewRepresentable {
             v.readyTag = readyTag
             v.onReadyForDisplay = onReadyForDisplay
             v.onShift = onShift
+            Self.track(v)
             return v
         }
         let v = HGPlayerLayerView()
@@ -1838,10 +1877,11 @@ struct HGVideoLayer: UIViewRepresentable {
         }
         Self.views.setObject(v, forKey: player)
         v.playerLayer.player = player
+        v.readyTag = readyTag
         v.watchItem()
+        Self.track(v)
         v.container = container
         v.fillWidth = fillWidth
-        v.readyTag = readyTag
         v.onReadyForDisplay = onReadyForDisplay
         v.onShift = onShift
         v.pip = pip
