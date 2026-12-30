@@ -565,6 +565,7 @@ final class HGPlaybackSession {
         disarmLiveWatch()
         player.pause()
         isPlaying = false
+        HGTrace.log("总音：被另一路抢走，先静默挂起")
     }
 
     /// 暂停的 AVPlayer 不会自己解第一帧：item 就绪后 preroll，滑过来直接是画面、马上能播
@@ -1420,10 +1421,10 @@ enum HGAudioBus {
 
     static func note(_ s: HGPlaybackSession, playing: Bool) {
         live = live.filter { $0.value.s != nil }
-        guard playing, !s.player.isMuted else { return }
+        guard playing, !s.player.isMuted, s.player.timeControlStatus == .playing else { return }
         live[ObjectIdentifier(s)] = Box(s)
         for (k, b) in live where k != ObjectIdentifier(s) {
-            guard let o = b.s, !o.player.isMuted, o.player.timeControlStatus != .paused else { continue }
+            guard let o = b.s, !o.player.isMuted, o.player.timeControlStatus == .playing else { continue }
             HGTrace.log("总音：这一路要响，先把另一路挂起")
             o.hush()
         }
