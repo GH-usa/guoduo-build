@@ -559,13 +559,13 @@ final class HGPlaybackSession {
     }
 
     /// 被别人抢了麦克风：停住，但不往观看记录里写「暂停」事件（回到那一屏会自己续上）
-    func hush() {
+    func hush(_ reason: String = "总音：被另一路抢走，先静默挂起") {
         guard !suspended else { return }
         suspended = true
         disarmLiveWatch()
         player.pause()
         isPlaying = false
-        HGTrace.log("总音：被另一路抢走，先静默挂起")
+        HGTrace.log(reason)
     }
 
     /// 暂停的 AVPlayer 不会自己解第一帧：item 就绪后 preroll，滑过来直接是画面、马上能播

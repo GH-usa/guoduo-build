@@ -359,7 +359,10 @@ struct HGRootView: View {
                         .transition(.opacity)
                 }
             }
-            .sheet(isPresented: $router.settings) {
+            // 播放页（fullScreenCover）盖着时这里弹不出来，交给 HGPlayerScreen 自己弹，
+            // 免得两层同时抢同一个 presentation
+            .sheet(isPresented: Binding(get: { router.settings && router.player == nil },
+                                        set: { router.settings = $0 })) {
                 HGSettingsSheet(signedIn: settingsSignedIn, onLogout: {
                     Task {
                         HGLibrary.shared.switchAccount(nil)

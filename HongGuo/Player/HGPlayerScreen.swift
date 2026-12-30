@@ -89,7 +89,12 @@ struct HGPlayerScreen: View {
     /// 完整播放页：双指左滑打开的剧详情（推荐页走 feed.openSeries，同一个详情页）
     @State private var detailShown = false
     @State private var resumeAfterDetail = false
+    @State private var resumeAfterEpisodes = false
     @State private var coveredByDetail = false
+    /// 播放页里的「更多 → 设置」：根上的 sheet 在 fullScreenCover 之上弹不出来（点了一点反应都没有），
+    /// 所以在播放层自己挂一个同样的设置弹层
+    @State private var rootRouter = HGRootRouter.shared
+    @State private var playerSettingsSignedIn = false
     /// 沉浸式下 2× 锁定提示只显示 5 秒
     @State private var lockBadgeExpired = false
     @State private var lockBadgeTask: Task<Void, Never>?
@@ -414,6 +419,31 @@ struct HGPlayerScreen: View {
             guard !shown else { return }
             if resumeAfterDetail { session.resumeIfSuspended() }
             resumeAfterDetail = false
+        }
+        // 选集面板（书本/半屏格子）盖上来时先把声音收掉，关掉再接着放（用户反馈「选集后台播放声音」）
+        .onChange(of: showEpisodes) { _, shown in
+            if shown {
+                resumeAfterEpisodes = session.isPlaying
+                if resumeAfterEpisodes { session.hush("选集面板打开，先静默停住") }
+            } else {
+                if resumeAfterEpisodes { session.resumeIfSuspended() }
+                resumeAfterEpisodes = false
+            }
+        }
+        // 播放页（全屏封面）上点「更多 → 设置」：根视图那条 .sheet 被封面压住，弹不出来也不报错，
+        // 表现就是「播放页进不了设置」。这里在播放层自己再挂一个设置弹层，谁在最上面谁负责弹
+        .sheet(isPresented: Binding(get: { rootRouter.settings && feed == nil },
+                                    set: { rootRouter.settings = $0 })) {
+            HGSettingsSheet(signedIn: playerSettingsSignedIn, onLogout: {
+                Task {
+                    HGLibrary.shared.switchAccount(nil)
+                    rootRouter.settings = false
+                    try? await HGAPI.logout()
+                }
+            })
+            .presentationDetents([.large])
+            .task { playerSettingsSignedIn = (try? await HGAPI.accountStatus())?.signedIn == true }
+            .onAppear { HGTrace.log("播放页设置：弹层出现了") }
         }
     }
 

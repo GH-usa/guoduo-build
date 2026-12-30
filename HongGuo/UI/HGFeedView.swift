@@ -489,6 +489,12 @@ struct HGFeedView: View {
             if p == .background, !HGBackgroundPlayback.enabled, let s = session, !s.pip.active, !s.pip.starting { s.pauseForBackground() }
         }
         .navigationDestination(item: $detailSeries) { HGDetailView(series: $0, fromFeed: true) }
+        // 剧详情（选集页）是压在本页 NavigationStack 上的，front 不会变，
+        // 之前下面那一集的声音会一直响（用户反馈「选集后台播放声音」）→ 进来先静默停住，退回来自动续上
+        .onChange(of: detailSeries) { _, d in
+            if d != nil { session?.hush("进了剧详情/选集，先静默停住") }
+            else if front { session?.resumeIfSuspended() }
+        }
         #if DEBUG
         .task {
             guard let n = Double(ProcessInfo.processInfo.environment["HG_DEMO_AUTOSWIPE"] ?? "") else { return }
