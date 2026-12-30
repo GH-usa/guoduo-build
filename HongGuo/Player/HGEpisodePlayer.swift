@@ -930,7 +930,7 @@ final class HGPlaybackSession {
             var fourcc = "-"
             if let t = vts.first, let fds = try? await t.load(.formatDescriptions),
                let fd = fds.first {
-                fourcc = Self.fourcc(fd.mediaSubType)
+                fourcc = Self.fourcc(fd.mediaSubType.rawValue)
             }
             HGTrace.log("装配 视频轨=\(vts.count) 音频轨=\(ats.count) 编码=\(fourcc) 可播=\(asset.isPlayable)")
             if let track = try? await asset.loadTracks(withMediaType: .video).first,
@@ -1147,7 +1147,7 @@ final class HGPlaybackSession {
                 guard self.position > 1.0 else { continue }
                 let item = self.player.currentItem
                 let size = item?.presentationSize ?? .zero
-                let vt = item?.tracks.filter { $0.mediaType == .video }.count ?? 0
+                let vt = item?.tracks.filter { $0.assetTrack?.mediaType == .video }.count ?? 0
                 if n % 2 == 1 {
                     HGTrace.log("画面哨 \(Int(self.position))s 尺寸=\(Int(size.width))x\(Int(size.height)) 视频轨=\(vt) 档=\(self.playingTier) 条目=\(Self.itemState(item)) \(HGVideoLayer.diagnostic(self.player))")
                 }
