@@ -968,6 +968,7 @@ final class HGPlaybackSession {
     /// 数据一断 AVPlayer 会把 rate 归 0 却不一定发 PlaybackStalled，数据回来也不会自己续播，
     /// 画面就永久定在一帧。这里盯「时间有没有往前走」：停住先自己放，3s 不动踢一脚，10s 不动整集重装。
     private var liveTask: Task<Void, Never>?
+    private var liveGen = 0
     /// 起播彻底失败时整集重装的次数（防无限递归）
     private var coldReloads = 0
     /// 本集已自动切走（防「播完通知」重复触发切两次集）
@@ -1045,8 +1046,10 @@ final class HGPlaybackSession {
     /// 真正在走的每 4s 打一行 ♥ 心跳，日志停在心跳上就意味着主线程被卡死了（而不是播放器停）。
     private func armLiveWatch(_ item: AVPlayerItem) {
         disarmLiveWatch()
+        liveGen += 1
+        let gen = liveGen
         liveTask = Task { [weak self] in
-            defer { if !Task.isCancelled { self?.liveTask = nil } }
+            defer { if !Task.isCancelled, self?.liveGen == gen { self?.liveTask = nil } }
             var lastPos = Double.nan
             var lastMove = CACurrentMediaTime()
             var lastNudge = -999.0
