@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import AVFoundation
 import MediaPlayer
 import Observation
 
@@ -462,6 +463,7 @@ final class HGPlaybackSession {
         isPlaying = player.timeControlStatus != .paused
         userPaused = !isPlaying
         clock.userToggle(position, playing: isPlaying, rate: Double(effectiveRate))
+        if isPlaying, let it = player.currentItem { armLiveWatch(it) } else { disarmLiveWatch() }
     }
 
     func seek(to t: Double) {
@@ -520,6 +522,7 @@ final class HGPlaybackSession {
 
     func suspend() {
         suspended = true
+        disarmLiveWatch()
         player.pause()
         isPlaying = false
         clock.userToggle(position, playing: false, rate: Double(effectiveRate))
@@ -551,6 +554,7 @@ final class HGPlaybackSession {
         player.playImmediately(atRate: effectiveRate)
         isPlaying = true
         clock.userToggle(position, playing: true, rate: Double(effectiveRate))
+        if let it = player.currentItem { armLiveWatch(it) }
     }
 
     /// 退出 App：没开听书模式、也不在画中画 → 停声音。回来不自动续播（和 DouDuo 一致，避免突然出声）。
@@ -594,6 +598,7 @@ final class HGPlaybackSession {
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
         stallObserver = nil; stallTask?.cancel(); stallTask = nil
         startTask?.cancel(); startTask = nil
+        disarmLiveWatch()
         for o in [bgObserver, resignObserver, activeObserver, fgObserver].compactMap({ $0 }) { NotificationCenter.default.removeObserver(o) }
         bgObserver = nil; resignObserver = nil; activeObserver = nil; fgObserver = nil
         if !suspended {
@@ -947,6 +952,7 @@ final class HGPlaybackSession {
             isPlaying = true
             clock.seek(offset, playing: true, rate: Double(effectiveRate))
             armStartupWait(item, base: offset, cold: !enough)
+            armLiveWatch(item)
         }
         save(force: true)
         updateNowPlaying()
@@ -957,6 +963,11 @@ final class HGPlaybackSession {
     private var stallObserver: NSObjectProtocol?
     private var stallTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
+
+    /// 起播成功之后一直盯着的巡检：关掉 automaticallyWaitsToMinimizeStalling 后，
+    /// 数据一断 AVPlayer 会把 rate 归 0 却不一定发 PlaybackStalled，数据回来也不会自己续播，
+    /// 画面就永久定在一帧。这里盯「时间有没有往前走」：停住先自己放，3s 不动踢一脚，10s 不动整集重装。
+    private var liveTask: Task<Void, Never>?
     /// 起播彻底失败时整集重装的次数（防无限递归）
     private var coldReloads = 0
     /// 本集已自动切走（防「播完通知」重复触发切两次集）
@@ -975,7 +986,8 @@ final class HGPlaybackSession {
     // 缓冲永远涨不起来 → 看门狗永远等不到、画面永久冻在第一帧（自动换集「卡住不动」的真凶）。
     // 现在起播一律 rate > 0，看门狗只做三件事：确认动了、没动踢一脚、还不行整集重装。
     private func armStartupWait(_ item: AVPlayerItem, base: Double, cold: Bool) {
-        if let startTask { startTask.cancel() }   // 上一集的等待作废
+        disarmLiveWatch()
+        if let startTask { startTask.cancel() }
         let t0 = CACurrentMediaTime()
         startTask = Task { [weak self] in
             defer { if !Task.isCancelled { self?.startTask = nil } }
@@ -1028,6 +1040,72 @@ final class HGPlaybackSession {
         }
     }
 
+    /// 起播之后一直盯到本集播完：自动切集之后也算数（原来只在起播那 16 秒里看，切完集就没人管了）。
+    /// 每 0.5s 看一次：播放位置不动就是在卡（tcs=paused 算「自己停」，其它算「等数据」）。
+    /// 真正在走的每 4s 打一行 ♥ 心跳，日志停在心跳上就意味着主线程被卡死了（而不是播放器停）。
+    private func armLiveWatch(_ item: AVPlayerItem) {
+        disarmLiveWatch()
+        liveTask = Task { [weak self] in
+            defer { if !Task.isCancelled { self?.liveTask = nil } }
+            var lastPos = Double.nan
+            var lastMove = CACurrentMediaTime()
+            var lastNudge = -999.0
+            var beats = 0
+            var tries = 0
+            let armedAt = CACurrentMediaTime()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self, !Task.isCancelled else { return }
+                guard self.player.currentItem === item, !self.stopped, !self.suspended,
+                      !self.userPaused, self.pendingStop == nil else { return }
+                if item.status == .failed { self.coldReload(item); return }
+                if self.stallTask != nil { lastPos = .nan; lastMove = CACurrentMediaTime(); continue }
+                // 起播头 2.5 秒交给 armStartupWait，这边不插手，免得两头一起踢
+                if CACurrentMediaTime() - armedAt < 2.5 { lastPos = .nan; lastMove = CACurrentMediaTime(); continue }
+                let pos = self.player.currentTime().seconds
+                if pos.isFinite {
+                    if lastPos.isNaN || abs(pos - lastPos) > 0.12 {
+                        lastPos = pos; lastMove = CACurrentMediaTime(); tries = 0
+                    }
+                }
+                let idle = CACurrentMediaTime() - lastMove
+                let tcs = self.player.timeControlStatus
+                beats += 1
+                if idle < 1.0, beats % 8 == 0 {
+                    HGTrace.log("♥ ep\(self.index + 1) \(String(format: "%.1f", pos.isFinite ? pos : 0))s tcs=\(tcs.rawValue)")
+                }
+                // 来电 / 别的 App 在放声音时别跟系统抢，歇着等它
+                let busy = idle > 1.0 && AVAudioSession.sharedInstance().isOtherAudioPlaying
+                if idle > 1.2, tcs == .paused, !busy, tries < 6 {
+                    tries += 1
+                    HGTrace.log("player ep\(self.index + 1) 自己停住 \(Int(idle))s（tcs=paused）→ 接着放 \(tries)/6")
+                    self.player.playImmediately(atRate: self.effectiveRate)
+                    self.isPlaying = true
+                    lastMove = CACurrentMediaTime(); lastPos = .nan
+                    continue
+                }
+                if idle > 3, idle - lastNudge > 4, !busy, tries < 6 {
+                    lastNudge = idle; tries += 1
+                    let here = pos.isFinite ? pos : 0
+                    let buf = item.loadedTimeRanges.map { $0.timeRangeValue }.first {
+                        $0.start.seconds <= here + 0.1 && $0.end.seconds > here
+                    }?.end.seconds ?? here
+                    HGTrace.log("player ep\(self.index + 1) \(Int(idle))s 没动 tcs=\(tcs.rawValue) 位置 \(String(format: "%.1f", here)) 缓冲到 \(Int(buf.isFinite ? buf : 0)) → 踢一脚 \(tries)/6")
+                    self.player.playImmediately(atRate: self.effectiveRate)
+                    self.player.seek(to: CMTime(seconds: max(0, here) + 0.06, preferredTimescale: 600),
+                                     toleranceBefore: .zero, toleranceAfter: .zero) { _ in }
+                }
+                if idle > 10, tries >= 2, !busy {
+                    HGTrace.log("player ep\(self.index + 1) 10s 没动，整集重装")
+                    self.coldReload(item)
+                    return
+                }
+            }
+        }
+    }
+
+    private func disarmLiveWatch() { liveTask?.cancel(); liveTask = nil }
+
     /// 起播/缓冲彻底没动静：丢掉预装的那份，按当前位置整集重装（最多两次，防无限循环）
     private func coldReload(_ item: AVPlayerItem) {
         guard player.currentItem === item, !stopped, !suspended, !userPaused else { return }
@@ -1040,6 +1118,7 @@ final class HGPlaybackSession {
         HGTrace.log("player ep\(index + 1) 整集重载 #\(coldReloads)，从 \(Int(pos.isFinite ? max(0, pos) : 0))s 起")
         stallTask?.cancel(); stallTask = nil
         startTask?.cancel(); startTask = nil
+        disarmLiveWatch()
         standby?.player.pause()
         standby = nil
         streamLoader = nil
