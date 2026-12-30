@@ -50,7 +50,7 @@ enum HGNavMetrics {
         let defY = canvasH - safeBottom - 10 - halfH
         let x = posX >= 0 ? posX * size.width : defX
         // 底边最多落在「安全区 + 8」之上：胶囊不能压进 Home 条，否则铺满时看着像溢出了屏幕
-        let bottomY = canvasH - max(safeBottom, HGNavPlacement.bottom) - 8 - halfH
+        let bottomY = canvasH - HGNavPlacement.bottomGap - halfH
         let y = posY >= 0 ? min(posY * canvasH, bottomY) : defY
         let cx = min(max(x, halfW + 4), max(halfW + 4, size.width - halfW - 4))
         let cy = min(max(y, halfH + 6), max(halfH + 6, bottomY))
@@ -605,7 +605,7 @@ struct HGNavCapsule: View {
         var cx = cur.x + t.width
         var cy = cur.y + t.height
         cx = min(max(cx, halfW), screen.width - halfW)
-        cy = min(max(cy, halfH + 6), screen.height - halfH - 6)
+        cy = min(max(cy, halfH + 6), screen.height - halfH - HGNavPlacement.bottomGap)
         guard !pinned else { return }
         posX = Double(cx / screen.width)
         posY = Double(cy / screen.height)
@@ -915,6 +915,9 @@ struct DYTikTokBarButton: View {
 /// 有竖着的系统状态列（Duo 灵动岛 / 时间信号那根竖胶囊）时，中线跟它对齐
 enum HGNavPlacement {
     static let bottom: CGFloat = 34
+    /// 拖动时允许贴到离屏幕物理底多近：以前下限是「安全区 34 + 8」，一拉到最下面就弹回去，
+    /// 用户要「放到最下面」就给他放到最下面（2pt 只是别让描边被裁掉）
+    static let bottomGap: CGFloat = 2
     /// 真实窗口高度缓存（读 windowInsets 时顺手更新，给落点计算用）
     private static var cachedWindowHeight: CGFloat = 0
     /// 真实窗口高度：分页／忽略安全区的画布有时比窗口高一截，
@@ -974,7 +977,7 @@ struct HGNavPlaced: ViewModifier {
             let defY = canvasH - safe - 10 - lift - half
             let x = posX >= 0 ? posX * g.size.width : defX
             // 底边最多落在「安全区 + 8」之上：胶囊不能压进 Home 条，否则铺满时看着像溢出了屏幕
-            let bottomY = canvasH - max(safe, HGNavPlacement.bottom) - 8 - half
+            let bottomY = canvasH - HGNavPlacement.bottomGap - half
             let y = posY >= 0 ? min(posY * canvasH, bottomY) : defY
             ZStack {
                 content
