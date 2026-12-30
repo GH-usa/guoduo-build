@@ -710,6 +710,11 @@ struct HGPlayerScreen: View {
     private func pageView(_ i: Int, _ ep: HGEpisode, size: CGSize) -> some View {
         let displayReady: Bool = session.isDisplayReady(i)
             || ((session.slot(for: i)).map { HGVideoLayer.wasShown($0.player, tag: ep.vid) } ?? false)
+        // 兜底帧：这一集自己的首帧海报还没合成好 → 拿相邻集（多半是刚播的那集）已缓存的海报顶 0.1 秒。
+        // 纯黑兜底就是刷视频时「闪一下」的来源：新页画面层还没出第一帧，这里却什么都没有。
+        let fallbackStill: UIImage? = session.posters[ep.vid]
+            ?? (i > 0 ? session.posters[session.episodes[i - 1].vid] : nil)
+            ?? (i + 1 < session.episodes.count ? session.posters[session.episodes[i + 1].vid] : nil)
         /// 转圈条件：AVPlayer 在等数据，或画面还没出第一帧
         func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
             p.reasonForWaitingToPlay != nil || !displayReady
@@ -736,7 +741,7 @@ struct HGPlayerScreen: View {
             // 画面层还没出第一帧：用它自己的首帧海报（没有就用切换前抓下来的上一帧）一直顶住，
             // 等真画面就绪再淡出。原来这里是「先露一帧海报 → 立刻藏起来 → 2 秒后再冒出来」，
             // 切换视频时看到的那一下「跳」就是它。
-            if !pausedByUser, let still = session.posters[ep.vid] ?? handoff {
+            if !pausedByUser, let still = fallbackStill ?? handoff {
                 posterView(still, size: size)
                     .opacity(displayReady || !posterHold ? 0 : 1)
                     .animation(.easeOut(duration: 0.25), value: displayReady)
@@ -746,7 +751,7 @@ struct HGPlayerScreen: View {
                     .allowsHitTesting(false)
             } else if !displayReady,
                       !((session.slot(for: i)).map { HGVideoLayer.isShowing($0.player, tag: ep.vid) } ?? false) {
-                if let poster = session.posters[ep.vid] {
+                if let poster = fallbackStill {
                     posterView(poster, size: size).allowsHitTesting(false)
                 } else {
                     // 没有首帧海报时，宁可黑屏也别盖 blur 封面——封面图上印着剧名/宣传语，
