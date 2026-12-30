@@ -19,6 +19,8 @@ final class HGLibrary {
     }
 
     private(set) var history: [Progress] = []
+    /// 看过的集：剧 id → 集下标集合；老记录只有「看到第几集」，用 progress 兜底
+    private(set) var watched: [String: Set<Int>] = [:]
     private(set) var favorites: [HGSeries] = []
     private(set) var liked: Set<String> = []
     var rate: Float = 1.0 { didSet { UserDefaults.standard.set(rate, forKey: "hg.rate") } }
@@ -74,15 +76,40 @@ final class HGLibrary {
         }
         liked = Set(UserDefaults.standard.stringArray(forKey: "hg.liked.\(space)") ?? [])
         likedSeries = UserDefaults.standard.data(forKey: "hg.likedSeries.\(space)").flatMap { try? JSONDecoder().decode([HGSeries].self, from: $0) } ?? []
+        watched = (try? Data(contentsOf: watchedFile)).flatMap { try? JSONDecoder().decode([String: Set<Int>].self, from: $0) } ?? [:]
+        HGFollowStore.shared.clear()
+    }
+
+    private var watchedFile: URL { dir.appendingPathComponent("watched-\(space).json") }
+
+    private func saveWatched() {
+        try? JSONEncoder().encode(watched).write(to: watchedFile)
+    }
+
+    func watchedEpisodes(_ seriesID: String) -> Set<Int> { watched[seriesID] ?? [] }
+
+    func markWatched(_ id: String, episode: Int) {
+        guard episode > 0 else { return }
+        var set = watched[id] ?? Set(history.first(where: { $0.series.id == id }).map { Array(1...$0.index) } ?? [])
+        guard !set.contains(episode) else { return }
+        set.insert(episode)
+        watched[id] = set
+        saveWatched()
     }
 
     func progress(for id: String) -> Progress? { history.first { $0.series.id == id } }
 
     func record(_ series: HGSeries, episode: Int, position: Double) {
+        // 老记录只有「看到第几集」，第一次记录时把之前看过的都补齐，免得列表里全是没看过
+        if watched[series.id] == nil {
+            let seen = history.first(where: { $0.series.id == series.id }).map { $0.index } ?? 0
+            if seen > 0 { watched[series.id] = Set(1...min(seen, max(episode, seen))) }
+        }
         history.removeAll { $0.series.id == series.id }
         history.insert(Progress(series: series, episodeIndex: episode, position: position, updatedAt: Date()), at: 0)
         if history.count > 200 { history.removeLast(history.count - 200) }
         save()
+        saveWatched()
     }
 
     /// 观看进度上报官方账号（红果 App「继续看 / 观看历史」）；同一集 30 秒内只报一次，换集立刻报
@@ -95,7 +122,7 @@ final class HGLibrary {
         Task.detached { await HGAPI.syncProgress(sid, vid: vid, index: episode, positionMs: ms) }
     }
 
-    func removeHistory(_ id: String) { history.removeAll { $0.series.id == id }; save() }
+    func removeHistory(_ id: String) { history.removeAll { $0.series.id == id }; watched.removeValue(forKey: id); save(); saveWatched() }
 
     func isFavorite(_ id: String) -> Bool { favorites.contains { $0.id == id } }
 
