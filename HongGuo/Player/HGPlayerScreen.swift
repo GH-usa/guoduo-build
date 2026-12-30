@@ -713,10 +713,13 @@ struct HGPlayerScreen: View {
         // 兜底帧：这一集自己的首帧海报还没合成好 → 拿相邻集（多半是刚播的那集）已缓存的海报顶 0.1 秒。
         // 纯黑兜底就是刷视频时「闪一下」的来源：新页画面层还没出第一帧，这里却什么都没有。
         let _ = keepStill(displayReady: displayReady, ep: ep)
-        let fallbackStill: UIImage? = session.posters[ep.vid]
-            ?? (session.lastStillTag == ep.vid ? session.lastStill : nil)
-            ?? session.lastStill
-            ?? (i > 0 ? session.posters[session.episodes[i - 1].vid] : nil)
+        // 兜底帧顺序重排 + 亮度过滤：海报是「第 0 秒抓的帧」，很多集开场本来是黑场，
+        // 抓到的那张本身就是黑的 —— 拿出来顶结果照样一片黑。所以先挑「不黑」的那张。
+        let fallbackStill: UIImage? = [session.posters[ep.vid],
+                                       session.lastStill,
+                                       i > 0 ? session.posters[session.episodes[i - 1].vid] : nil]
+            .compactMap { $0 }
+            .first { !HGShot.isBlack($0) }
         /// 转圈条件：AVPlayer 在等数据，或画面还没出第一帧
         func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
             p.reasonForWaitingToPlay != nil || !displayReady
@@ -1144,7 +1147,29 @@ struct HGPlayerScreen: View {
         }
     }
 
-    /// 跟详情页红色「播放」按钮同一件事：拿整部剧的集数，从当前这集开播
+    /// 判断一张图是不是「黑场」：缩到 16x16 算平均亮度（开场淡入的帧都很黑，直接拿去顶会露黑）
+enum HGShot {
+    private static var cache: [ObjectIdentifier: Bool] = [:]
+    static func isBlack(_ img: UIImage) -> Bool {
+        let key = ObjectIdentifier(img)
+        if let v = cache[key] { return v }
+        var black = false
+        if let cg = img.cgImage {
+            let w = 16, h = 16
+            var buf = [UInt8](repeating: 0, count: w * h)
+            if let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8,
+                                   bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+                                   bitmapInfo: CGImageAlphaInfo.none.rawValue) {
+                ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+                let mean = buf.reduce(0) { $0 + Int($1) } / (w * h)
+                black = mean < 14
+            }
+        }
+        cache[key] = black
+        return black
+    }
+}
+/// 跟详情页红色「播放」按钮同一件事：拿整部剧的集数，从当前这集开播
     private func playWholeSeries() {
         let base = session.series
         let cur = session.episode

@@ -902,9 +902,16 @@ final class HGPlaybackSession {
         gen.maximumSize = CGSize(width: 1080, height: 1080)
         gen.requestedTimeToleranceBefore = .zero
         gen.requestedTimeToleranceAfter = CMTime(seconds: 0.1, preferredTimescale: 600)
-        let got = try? await gen.image(at: .zero)
+        // 注意：原来在 .zero 抓帧 —— 很多集开头是淡入黑场，抓到的「首帧海报」本身就是全黑的，
+        // 换集时拿它顶画面 = 一片黑（就是刷视频「闪一下」）。改成往后挪几秒，并且黑的不要。
+        var good: CGImage?
+        for t in [1.2, 2.4, 4.0, 0.6] {
+            if Task.isCancelled { return }
+            guard let (cg, _) = try? await gen.image(at: CMTime(seconds: t, preferredTimescale: 600)) else { continue }
+            if !HGShot.isBlack(UIImage(cgImage: cg)) { good = cg; break }
+        }
         withExtendedLifetime(loader) {}
-        guard let (cg, _) = got, !Task.isCancelled else { return }
+        guard let cg = good else { return }
         posters[vid] = UIImage(cgImage: cg)
         ambientSeeds[vid] = await Task.detached(priority: .utility) { DYVideoAmbient.image(from: cg) }.value
     }
