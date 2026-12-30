@@ -838,14 +838,23 @@ struct HGMineSettings: View {
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
     @AppStorage(HGImmersive.autoKey) private var autoImmersive = true
     @AppStorage(HGCameraCutout.key) private var cameraRing = true
-    @AppStorage(HGNavMetrics.enabledKey) private var capsuleOn = true
-    @AppStorage(HGNavMetrics.scaleKey) private var capsuleScale = 1.0
-    @AppStorage(HGNavMetrics.heightKey) private var capsuleHeight = 1.0
-    @AppStorage(HGNavMetrics.widthKey) private var capsuleWidth = 1.0
-    @AppStorage(HGNavMetrics.bgOpacityKey) private var capsuleOpacity = 1.0
-    @AppStorage(HGNavMetrics.pinnedKey) private var capsulePinned = false
-    @AppStorage(HGNavMetrics.posXKey) private var capsulePosX = -1.0
-    @AppStorage(HGNavMetrics.posYKey) private var capsulePosY = -1.0
+    @AppStorage("hg.nav.enabled.v1") private var capsuleOn = true
+    @AppStorage("hg.nav.scale.v1") private var capsuleScale = 1.0
+    @AppStorage("hg.nav.height.v1") private var capsuleHeight = 1.0
+    @AppStorage("hg.nav.width.v1") private var capsuleWidth = 1.0
+    @AppStorage("hg.nav.bgOpacity.v1") private var capsuleOpacity = 1.0
+    @AppStorage("hg.nav.pinned.v1") private var capsulePinned = false
+    @AppStorage("hg.nav.posX.v1") private var capsulePosX = -1.0
+    @AppStorage("hg.nav.posY.v1") private var capsulePosY = -1.0
+
+    // 整剧播放页那颗胶囊单独一套
+    @AppStorage("hg.navp.enabled.v1") private var pcapOn = true
+    @AppStorage("hg.navp.scale.v1") private var pcapScale = 1.0
+    @AppStorage("hg.navp.height.v1") private var pcapHeight = 1.0
+    @AppStorage("hg.navp.width.v1") private var pcapWidth = 1.0
+    @AppStorage("hg.navp.bgOpacity.v1") private var pcapOpacity = 1.0
+    @AppStorage("hg.navp.posX.v1") private var pcapPosX = -1.0
+    @AppStorage("hg.navp.posY.v1") private var pcapPosY = -1.0
     @AppStorage(HGNavPlacement.insetKey) private var navExtraInset = 0.0
     @State private var gestureGuide = false
     @AppStorage(DYNavTint.key) private var navTintRaw = DYNavTint.black.rawValue
@@ -943,6 +952,30 @@ struct HGMineSettings: View {
                 }
             } header: { Text("播放") } footer: {
                 Text("手势：上下滑切集，左右滑快进快退，长按 2 倍速，双击点赞，双指捏合切铺满，双指左滑详情、右滑返回，双指上 / 下滑按上面设置。")
+            }
+            .listRowBackground(HGTheme.groupedRow)
+
+            Section {
+                Toggle(isOn: $pcapOn) { Text("显示整剧播放页胶囊") }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack { Text("大小"); Spacer(); Text(String(format: "%.2f", pcapScale)).foregroundStyle(HGTheme.textSecondary) }
+                    Slider(value: $pcapScale, in: 0.6...1.8)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack { Text("高度"); Spacer(); Text(String(format: "%.2f", pcapHeight)).foregroundStyle(HGTheme.textSecondary) }
+                    Slider(value: $pcapHeight, in: 0.7...1.6)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack { Text("宽度"); Spacer(); Text(String(format: "%.2f", pcapWidth)).foregroundStyle(HGTheme.textSecondary) }
+                    Slider(value: $pcapWidth, in: 0.7...1.6)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack { Text("透明度"); Spacer(); Text(String(format: "%.2f", pcapOpacity)).foregroundStyle(HGTheme.textSecondary) }
+                    Slider(value: $pcapOpacity, in: 0...1)
+                }
+                Button("重置位置") { pcapPosX = -1; pcapPosY = -1 }
+            } header: { Text("整剧播放页胶囊") } footer: {
+                Text("这颗只在整剧播放页出现，跟推荐页那颗互不影响；位置直接在那个页面上拖动胶囊保存。")
             }
             .listRowBackground(HGTheme.groupedRow)
 

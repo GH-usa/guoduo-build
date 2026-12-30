@@ -5,24 +5,33 @@ import UIKit
 // 右下（或左下）一根竖玻璃胶囊，按住滑动有放大镜，「更多」就地弹出漫画对话框面板；
 // 胶囊颜色、靠左 / 靠右在设置里改。点赞 / 评论 / 收藏放到底部一排（TikTok 摆法）。
 
+/// 胶囊两套设置：推荐/真人剧/漫剧那套用 hg.nav.*，整剧播放页那颗单独用 hg.navp.*
+final class HGNavStyleBox: @unchecked Sendable {
+    static let shared = HGNavStyleBox()
+    var player = false
+}
+
 enum HGNavMetrics {
+    static var prefix: String { HGNavStyleBox.shared.player ? "hg.navp." : "hg.nav." }
+    /// 整剧播放页那颗的前缀（设置页写死用）
+    static let playerPrefix = "hg.navp."
     /// 设置：显示 / 隐藏右下角胶囊
-    static let enabledKey = "hg.nav.enabled.v1"
+    static var enabledKey: String { prefix + "enabled.v1" }
     /// 设置：胶囊大小（0.7 ~ 1.5，1 = 默认）
-    static let scaleKey = "hg.nav.scale.v1"
+    static var scaleKey: String { prefix + "scale.v1" }
     /// 设置：胶囊厚度（高度）系数 0.7 ~ 1.5
-    static let heightKey = "hg.nav.height.v1"
+    static var heightKey: String { prefix + "height.v1" }
     /// 设置：胶囊每格宽度系数 0.7 ~ 1.8
-    static let widthKey = "hg.nav.width.v1"
+    static var widthKey: String { prefix + "width.v1" }
     /// 设置：背景不透明度（0 = 全透明，1 = 原样）
-    static let bgOpacityKey = "hg.nav.bgOpacity.v1"
+    static var bgOpacityKey: String { prefix + "bgOpacity.v1" }
     /// 拖动后的位置（相对屏幕宽高的比例，没拖动过 = -1）
-    static let posXKey = "hg.nav.posX.v1"
-    static let posYKey = "hg.nav.posY.v1"
+    static var posXKey: String { prefix + "posX.v1" }
+    static var posYKey: String { prefix + "posY.v1" }
     /// 设置：固定胶囊位置（打开后长按不再拖动）
-    static let pinnedKey = "hg.nav.pinned.v1"
+    static var pinnedKey: String { prefix + "pinned.v1" }
     /// 正在「点一下放置胶囊」模式
-    static let pickingKey = "hg.nav.picking.v1"
+    static var pickingKey: String { prefix + "picking.v1" }
 
     /// 用户调的大小
     static var scale: CGFloat {
@@ -393,6 +402,8 @@ struct HGNavCapsule: View {
     let entries: [HGNavEntry]
     let moreItems: [HGNavMoreItem]
     @Binding var moreOpen: Bool
+    /// 整剧播放页那颗：读 hg.navp.* 那套设置，跟推荐页那颗互不影响
+    var playerStyle = false
     var title = "更多"
     var onLeft = false
     var onMore: (() -> Void)? = nil
@@ -494,6 +505,7 @@ struct HGNavCapsule: View {
     }
 
     var body: some View {
+        let _ = (HGNavStyleBox.shared.player = playerStyle)   // 这颗读哪套设置
         let _ = (sizeScale, heightScale, widthScale, bgAlpha, posX, posY)   // 大小/高度/宽度/透明度/位置一改就重画
         return capsule
             .background(

@@ -1209,7 +1209,7 @@ struct HGPlayerScreen: View {
     }
 
     private var navCapsule: some View {
-        HGNavCapsule(entries: navEntries, moreItems: navMoreItems, moreOpen: $navMoreOpen,
+        HGNavCapsule(entries: navEntries, moreItems: navMoreItems, moreOpen: $navMoreOpen, playerStyle: feed == nil,
                      title: session.title, onLeft: capsuleLeft,
                      progress: { [session] in session.duration > 0 ? session.position / session.duration : 0 },
                      seeking: seeking)
