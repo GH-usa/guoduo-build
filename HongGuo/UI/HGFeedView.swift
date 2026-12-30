@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import QuartzCore
 
 /// 推荐：登录了红果账号 → 先用红果首页「推荐」流（账号个性化，同绿果TV forYou）；
@@ -341,6 +342,9 @@ struct HGFeedView: View {
     /// 下一部的播放器：提前建好、打开本地文件、停在第一帧（只备 1 个，不抢解码）
     @State private var warm: HGPlaybackSession?
     @State private var warmID: String?
+    /// 换片接力帧：滑走的那一部“最后这一帧”，新片出画前垫在它底下（否则切换时先黑/先糊，看着“跳一下”）
+    @State private var holdFrame: UIImage?
+    @State private var holdKey: String?
     @AppStorage("hg.fillWidth") private var fillWidth = true
     /// 清晰度改了：预备好的下一部按旧档位开的，作废重备
     @AppStorage(HGQuality.key) private var qualityRaw = HGQuality.auto.rawValue
@@ -510,7 +514,9 @@ struct HGFeedView: View {
 
     @ViewBuilder private func page(_ item: HGFeedModel.Item, size: CGSize) -> some View {
         if item.id == sessionID, let session {
-            HGPlayerScreen(feedSession: session, hooks: HGFeedHooks(
+            HGPlayerScreen(feedSession: session,
+                           handoff: holdKey == item.id ? holdFrame : nil,
+                           hooks: HGFeedHooks(
                 openSeries: { _ in openDetail() },
                 openEpisode: { i in openFull(item, episode: i, at: 0) },
                 back: { leave() },
@@ -553,6 +559,26 @@ struct HGFeedView: View {
         guard let id, let idx = model.items.firstIndex(where: { $0.id == id }) else { return }
         model.advanced(to: idx)
         guard sessionID != id, active else { return }
+        // 先把上一部正在显示的这一帧抓下来（同步、零等待），新片出画前用它顶住，
+        // 否则切换瞬间会先闪一下黑/糊，看着就是“屏幕跳一下”。预热转正的那部本来就有首帧，不用抓。
+        if warmID != id {
+            if let shot = session?.grabHoldFrame() {
+                holdFrame = shot
+                holdKey = id
+                HGTrace.log("接力帧 同步 \(Int(shot.size.width))x\(Int(shot.size.height))")
+            } else if let req = session?.holdFrameRequest() {
+                // 同步没取到（取帧输出暂时没槽）：异步补一张，晚到几十毫秒，但比闪黑强
+                HGTrace.log("接力帧 同步没槽，改异步")
+                Task { @MainActor in
+                    guard sessionID == id, let img = await HGStill.image(req) else { return }
+                    holdFrame = img
+                    holdKey = id
+                    HGTrace.log("接力帧 异步到位")
+                }
+            } else {
+                HGTrace.log("接力帧 没抓到（没取帧输出/没素材，这片会闪一下黑）")
+            }
+        }
         session?.stop()
         if warmID == id, let w = warm {
             // 预热好的那部直接转正：已经打开、首帧已解，接着放

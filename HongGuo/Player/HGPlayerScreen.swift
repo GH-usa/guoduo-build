@@ -66,7 +66,7 @@ struct HGPlayerScreen: View {
     @AppStorage("hg.fillWidth") private var fillWidth = true
     @AppStorage(DYVideoAmbient.key) private var ambientLevel = DYVideoAmbient.defaultLevel
     /// 遮罩兜底：首帧海报压在画面层上时，起播 2 秒后无条件掀开（防止陈旧的「显示就绪」标志把画面糊死）
-    @State private var coverGrace = true
+    @State private var posterHold = true          // 首帧海报/接力帧是否还在顶（就绪后淡出，最多 1.8 秒）
     /// 环境光：本剧封面做的静止模糊图
     @State private var coverArt: UIImage?
     /// 极简模式（DouDuo 同款）：不显示菜单栏和标题，只留右下一颗带进度外圈的返回圆键；
@@ -159,17 +159,21 @@ struct HGPlayerScreen: View {
 
     /// 推荐流：外面传进来的会话（一部剧一个），竖滑由外层推荐页接管，本页只画一屏
     private let feed: HGFeedHooks?
+    /// 推荐流换片时上一部“最后这一帧”：新片出画前用它顶住，切换瞬间就不会黑一下/糊一下地“跳”
+    private let handoff: UIImage?
 
     init(request: HGPlayerRequest) {
         _session = State(initialValue: HGPlaybackSession.session(for: request))
         _page = State(initialValue: request.index)
         feed = nil
+        handoff = nil
     }
 
-    init(feedSession: HGPlaybackSession, hooks: HGFeedHooks) {
+    init(feedSession: HGPlaybackSession, handoff: UIImage? = nil, hooks: HGFeedHooks) {
         _session = State(initialValue: feedSession)
         _page = State(initialValue: feedSession.index)
         feed = hooks
+        self.handoff = handoff
     }
 
     /// DouDuo DYCommentStage / DYCommentPlayerLayout 同一套几何（原样搬的 DYCommentPaneMetrics）：
@@ -674,22 +678,23 @@ struct HGPlayerScreen: View {
                     .ignoresSafeArea().allowsHitTesting(false)
                     .overlay { posterView(poster, size: size).allowsHitTesting(false) }
             }
-            // 画面层还没出第一帧：盖首帧海报（有的话），没有就模糊封面
-            // 兜底：首帧海报已经在底下、且当前集在播时，最多让这层遮罩存在 2 秒就撤走，
-            // 免得某个陈旧的「显示就绪」标志，或画面层重新挂载后一直不上报 ready，把画面永远糊住（有声无画）。
-            if !displayReady, session.slot(for: i) != nil || session.posters[ep.vid] == nil || i == session.index {
-                if let poster = session.posters[ep.vid] {
-                    if i == session.index, !pausedByUser {
-                        posterView(poster, size: size)
-                            .opacity(coverGrace ? 1 : 0)
-                            .onAppear {
-                                coverGrace = false
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { coverGrace = true }
-                            }
-                            .allowsHitTesting(false)
-                    } else {
-                        posterView(poster, size: size).allowsHitTesting(false)
+            // 画面层还没出第一帧：用它自己的首帧海报（没有就用切换前抓下来的上一帧）一直顶住，
+            // 等真画面就绪再淡出。原来这里是「先露一帧海报 → 立刻藏起来 → 2 秒后再冒出来」，
+            // 切换视频时看到的那一下「跳」就是它。
+            if i == session.index, !pausedByUser, let still = session.posters[ep.vid] ?? handoff {
+                posterView(still, size: size)
+                    .opacity(displayReady || !posterHold ? 0 : 1)
+                    .animation(.easeOut(duration: 0.25), value: displayReady)
+                    .animation(.easeOut(duration: 0.25), value: posterHold)
+                    .onAppear {
+                        // 兜底：某个陈旧的「显示就绪」标志，或画面层重新挂载后一直不上报 ready 时，
+                        // 最多顶 1.8 秒就撤走，免得把画面永远糊住（有声无画）。
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { posterHold = false }
                     }
+                    .allowsHitTesting(false)
+            } else if !displayReady, session.slot(for: i) != nil || session.posters[ep.vid] == nil {
+                if let poster = session.posters[ep.vid] {
+                    posterView(poster, size: size).allowsHitTesting(false)
                 } else {
                     // 没有首帧海报时，宁可黑屏也别盖 blur 封面——封面图上印着剧名/宣传语，
                     // 切换瞬间闪一下就像插了一条广告（mod34 之后仍能看到）。
@@ -1989,8 +1994,15 @@ final class HGPlayerLayerView: UIView {
         if shift != dx || dx != 0 { shift = dx; let f = onShift; DispatchQueue.main.async { f?(dx) } }
         if playerLayer.videoGravity != g { playerLayer.videoGravity = g }
         resolvedItem = item
-        if playerLayer.opacity != 1 { playerLayer.opacity = 1 }
         CATransaction.commit()
+        if playerLayer.opacity != 1 {
+            // 首帧和底下的首帧海报/接力帧交叉淡入（0.18 秒），硬切会“啪”一下
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(0.18)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+            playerLayer.opacity = 1
+            CATransaction.commit()
+        }
         reportReady()
     }
 }

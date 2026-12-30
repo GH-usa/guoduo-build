@@ -2,6 +2,9 @@ import SwiftUI
 import AVKit
 import AVFoundation
 import CoreMedia
+import CoreImage
+import CoreVideo
+import QuartzCore
 import MediaPlayer
 import Observation
 
@@ -447,6 +450,32 @@ final class HGPlaybackSession {
         let t = player.currentTime()
         guard let (cg, _) = try? await gen.image(at: t) else { return nil }
         return UIImage(cgImage: cg)
+    }
+
+    /// 换片时的“接力帧”：同步抓当前**正在显示**的这一帧（走环境光那路取帧输出，零等待），
+    /// 新片出第一帧之前用它顶住，切换视频时就不会先黑一下/糊一下再“跳”过去。
+    func grabHoldFrame(maxWidth: CGFloat = 900) -> UIImage? {
+        guard let out = videoOutput, let item = player.currentItem, item.outputs.contains(out) else { return nil }
+        var pb: CVPixelBuffer?
+        for t in [out.itemTime(forHostTime: CACurrentMediaTime()), item.currentTime()] {
+            if let buf = out.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil) {
+                pb = buf
+                break
+            }
+        }
+        guard let pb else { return nil }
+        let src = CIImage(cvPixelBuffer: pb)
+        let w = max(src.extent.width, 1)
+        let k = min(1, maxWidth / w)
+        let img = k < 1 ? src.transformed(by: CGAffineTransform(scaleX: k, y: k)) : src
+        guard let cg = CIContext(options: [.cacheIntermediates: false]).createCGImage(img, from: img.extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+
+    /// 同步取帧没拿到时的兜底：先把素材和时间点抠出来（stop 之后素材就没了），再异步解一帧
+    func holdFrameRequest(maxWidth: CGFloat = 900) -> HGStillRequest? {
+        guard let asset = player.currentItem?.asset else { return nil }
+        return HGStillRequest(asset: asset, time: player.currentTime(), maxWidth: maxWidth)
     }
 
     func go(to i: Int) {
@@ -1346,4 +1375,24 @@ final class HGPlaybackSession {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
+}
+
+/// 换片接力帧：素材 + 时间点在 stop 之前同步取出，解帧放到异步做
+struct HGStillRequest {
+    let asset: AVAsset
+    let time: CMTime
+    let maxWidth: CGFloat
+}
+
+enum HGStill {
+    static func image(_ req: HGStillRequest) async -> UIImage? {
+        let gen = AVAssetImageGenerator(asset: req.asset)
+        gen.appliesPreferredTrackTransform = true
+        gen.maximumSize = CGSize(width: req.maxWidth, height: req.maxWidth * 2)
+        let tol = CMTime(seconds: 0.12, preferredTimescale: 600)
+        gen.requestedTimeToleranceBefore = tol
+        gen.requestedTimeToleranceAfter = tol
+        guard let (cg, _) = try? await gen.image(at: req.time) else { return nil }
+        return UIImage(cgImage: cg)
+    }
 }
