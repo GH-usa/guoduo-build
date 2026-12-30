@@ -8,42 +8,54 @@ permissions:
 jobs:
   build:
     runs-on: macos-latest
+    env:
+      STEPLOG: steps.log
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
         run: |
+          echo "== Select Xcode" >> $STEPLOG
           for c in /Applications/Xcode_26.6.app /Applications/Xcode_26.5.app /Applications/Xcode_26.4.app /Applications/Xcode.app; do
             if [ -d "$c" ]; then sudo xcode-select -s "$c" && break; fi
           done
-          xcodebuild -version
+          xcodebuild -version | tee -a $STEPLOG
       - name: Install xcodegen
-        run: brew install xcodegen || brew install xcodegen
+        run: |
+          echo "== Install xcodegen" >> $STEPLOG
+          brew install xcodegen 2>&1 | tail -5 | tee -a $STEPLOG
       - name: Generate project
-        run: xcodegen generate
+        run: |
+          echo "== Generate project" >> $STEPLOG
+          xcodegen generate 2>&1 | tee -a $STEPLOG
       - name: Build
         run: |
+          echo "== Build" >> $STEPLOG
           set -o pipefail
           xcodebuild -project HongGuo.xcodeproj -scheme HongGuo -configuration Release -sdk iphoneos -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | grep -E "error:|BUILD FAILED|BUILD SUCCEEDED" | head -120
       - name: Package IPA
         run: |
+          echo "== Package IPA" >> $STEPLOG
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/HongGuo.app Payload/
           zip -qr GuoDuo-2.0-ios17.ipa Payload
           ls -lh GuoDuo-2.0-ios17.ipa
       - name: Show tail
         if: failure()
-        run: tail -150 build.log || true
+        run: tail -120 build.log || true
       - name: Push diagnostics
         if: failure()
         run: |
-          grep -E "error:|BUILD FAILED" build.log | head -80 > errors.txt || true
-          cp build.log build-fail.log || true
-          git config user.name ci
-          git config user.email ci@local
-          git checkout -B ci-diag
-          git add -f errors.txt build-fail.log || true
-          git commit -m "diag $(date -u +%H%M%S)" || true
-          git push -f origin ci-diag || true
+          {
+            echo "== 失败环境 $(date -u +%FT%TZ)"
+            echo "-- 步骤进度 --"
+            cat $STEPLOG 2>/dev/null || echo "(没有步骤日志，说明失败在 checkout / 选择 Xcode 之前)"
+            echo "-- 编译错误 --"
+            grep -E "error:|BUILD FAILED" build.log 2>/dev/null | head -80 || echo "(没有 build.log)"
+          } > errors.txt
+          cp build.log build-fail.log 2>/dev/null || true
+          git add -f errors.txt build-fail.log $STEPLOG 2>/dev/null || true
+          git -c user.name=ci -c user.email=ci@local commit -q -m "diag $(date -u +%H%M%S)" 2>&1 || true
+          git push -f origin HEAD:refs/heads/ci-diag 2>&1 || true
       - name: Publish release
         if: success()
         env:
@@ -60,9 +72,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            errors.txt
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: guoduo-ipa
           path: GuoDuo-2.0-ios17.ipa
