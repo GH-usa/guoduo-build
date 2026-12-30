@@ -1126,6 +1126,8 @@ struct HGPlayerScreen: View {
 
     /// 胶囊 5 格跟首页同一根：首页 / 推荐 / 搜索 / 我的 / 更多
     private var navEntries: [HGNavEntry] {
+        // 进了「播放全集 / 剧集详情」之后胶囊只留「更多」，别的都藏起来
+        if HGRootRouter.shared.detail != nil { return [] }
         var e = HGRootTab.navOrder.map { t in
             HGNavEntry(id: "tab.\(t)", title: t.navTitle, icon: t.navIcon, selected: feed != nil && t == .feed) {
                 if feed != nil && t == .feed { return }
@@ -1133,9 +1135,9 @@ struct HGPlayerScreen: View {
                 if feed == nil { dismiss() }
             }
         }
-        // 胶囊最右边：跟「为你推荐」缩略图上那颗一样的白圈播放键，点了播放/暂停
-        e.append(HGNavEntry(id: "play", title: session.isPlaying ? "暂停" : "播放", icon: "play.circle") {
-            session.togglePlay()
+        // 胶囊最右边：跟「为你推荐」缩略图上那颗一样的白圈播放键，点了播整部（进选集/全集界面）
+        e.append(HGNavEntry(id: "play", title: "播放全集", icon: "play.circle") {
+            openAllEpisodes()
         })
         return e
     }
