@@ -621,12 +621,11 @@ struct HGNavCapsule: View {
     private func cell(_ e: HGNavEntry, index i: Int) -> some View {
         Group {
             if e.id == "play" {
-                // 胶囊最右边那颗：照剧详情页那颗红播放键做，一眼能认出是「播放」
+                // 胶囊最右边那颗：照「为你推荐」缩略图上那颗白圈播放键，字号跟胶囊里的图标一样大
                 Image(systemName: e.icon)
-                    .font(.system(size: max(10, HGNavMetrics.glyphSize - 1), weight: .bold, design: .rounded))
+                    .font(.system(size: max(11, HGNavMetrics.glyphSize + 1), weight: .regular, design: .rounded))
                     .foregroundStyle(.white)
-                    .frame(width: max(18, HGNavMetrics.width - 7), height: max(18, HGNavMetrics.width - 7))
-                    .background(Circle().fill(Color(red: 0.92, green: 0.13, blue: 0.18)))
+                    .shadow(color: .black.opacity(glyphShadow || bgAlpha < 0.5 ? 0.5 : 0.25), radius: 1.6, y: 1)
             } else {
                 Image(systemName: e.icon)
                     .font(.system(size: max(11, HGNavMetrics.glyphSize), weight: e.selected ? .semibold : .regular, design: .rounded))

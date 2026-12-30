@@ -1126,13 +1126,18 @@ struct HGPlayerScreen: View {
 
     /// 胶囊 5 格跟首页同一根：首页 / 推荐 / 搜索 / 我的 / 更多
     private var navEntries: [HGNavEntry] {
-        HGRootTab.navOrder.map { t in
+        var e = HGRootTab.navOrder.map { t in
             HGNavEntry(id: "tab.\(t)", title: t.navTitle, icon: t.navIcon, selected: feed != nil && t == .feed) {
                 if feed != nil && t == .feed { return }
                 HGRootRouter.shared.go(t)
                 if feed == nil { dismiss() }
             }
         }
+        // 胶囊最右边：跟「为你推荐」缩略图上那颗一样的白圈播放键，点了播放/暂停
+        e.append(HGNavEntry(id: "play", title: session.isPlaying ? "暂停" : "播放", icon: "play.circle") {
+            session.togglePlay()
+        })
+        return e
     }
 
     private var playerQuickEntries: [HGNavEntry] {
@@ -1149,8 +1154,6 @@ struct HGPlayerScreen: View {
             if cast.active { stopCast() } else { castToTV() }
         })
         // 最右边那颗红播放键：播放 / 暂停当前视频
-        e.append(HGNavEntry(id: "play", title: session.isPlaying ? "暂停" : "播放",
-                            icon: session.isPlaying ? "pause.fill" : "play.fill") { session.togglePlay() })
         return e
     }
 

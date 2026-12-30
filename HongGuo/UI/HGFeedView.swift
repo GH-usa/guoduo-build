@@ -583,6 +583,10 @@ struct HGFeedView: View {
                     holdKey = id
                     HGTrace.log("接力帧 异步到位")
                 }
+            } else if let prev = holdFrame {
+                // 这台播放器这会儿没取帧输出/没素材：把刚才那页的接力帧接着用，总比露一面黑强
+                holdKey = id
+                HGTrace.log("接力帧 没抓到，沿用上一帧顶着 \(Int(prev.size.width))x\(Int(prev.size.height))")
             } else {
                 HGTrace.log("接力帧 没抓到（没取帧输出/没素材，这片会闪一下黑）")
             }
