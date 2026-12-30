@@ -721,7 +721,7 @@ struct HGPlayerScreen: View {
             if let s = session.slot(for: i) {
                 HGVideoLayer(player: s.player, fillWidth: fillWidth, pip: session.pip, container: size,
                              isCurrent: i == session.index,
-                             onReadyForDisplay: { [session, p = s.player] in session.setDisplayReady($0, for: p) },
+                             onReadyForDisplay: { [session, p = s.player, tag = ep.vid] in session.setDisplayReady($0, for: p, tag: tag) },
                              onShift: { dx in if leftShift[ep.vid] != dx { leftShift[ep.vid] = dx } },
                              readyTag: ep.vid)
                     .offset(x: leftShift[ep.vid] ?? 0)
@@ -736,7 +736,7 @@ struct HGPlayerScreen: View {
             // 画面层还没出第一帧：用它自己的首帧海报（没有就用切换前抓下来的上一帧）一直顶住，
             // 等真画面就绪再淡出。原来这里是「先露一帧海报 → 立刻藏起来 → 2 秒后再冒出来」，
             // 切换视频时看到的那一下「跳」就是它。
-            if i == session.index, !pausedByUser, let still = session.posters[ep.vid] ?? handoff {
+            if !pausedByUser, let still = session.posters[ep.vid] ?? handoff {
                 posterView(still, size: size)
                     .opacity(displayReady || !posterHold ? 0 : 1)
                     .animation(.easeOut(duration: 0.25), value: displayReady)

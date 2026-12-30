@@ -619,11 +619,22 @@ struct HGNavCapsule: View {
     }
 
     private func cell(_ e: HGNavEntry, index i: Int) -> some View {
-        Image(systemName: e.icon)
-            .font(.system(size: max(11, HGNavMetrics.glyphSize), weight: e.selected ? .semibold : .regular, design: .rounded))
-            .foregroundStyle(navGlyph.opacity(e.selected ? 1 : 0.72))
-            .shadow(color: .black.opacity(glyphShadow || bgAlpha < 0.5 ? 0.45 : 0), radius: 2, y: 1)
-            .frame(width: HGNavMetrics.itemHeight, height: HGNavMetrics.width)
+        Group {
+            if e.id == "play" {
+                // 胶囊最右边那颗：照剧详情页那颗红播放键做，一眼能认出是「播放」
+                Image(systemName: e.icon)
+                    .font(.system(size: max(10, HGNavMetrics.glyphSize - 1), weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(width: max(18, HGNavMetrics.width - 7), height: max(18, HGNavMetrics.width - 7))
+                    .background(Circle().fill(Color(red: 0.92, green: 0.13, blue: 0.18)))
+            } else {
+                Image(systemName: e.icon)
+                    .font(.system(size: max(11, HGNavMetrics.glyphSize), weight: e.selected ? .semibold : .regular, design: .rounded))
+                    .foregroundStyle(navGlyph.opacity(e.selected ? 1 : 0.72))
+                    .shadow(color: .black.opacity(glyphShadow || bgAlpha < 0.5 ? 0.45 : 0), radius: 2, y: 1)
+            }
+        }
+        .frame(width: HGNavMetrics.itemHeight, height: HGNavMetrics.width)
             .contentShape(Rectangle())
             .opacity(touch?.current == i ? 0.001 : 1)
             .accessibilityLabel(e.title)
@@ -1184,5 +1195,22 @@ private struct HGNavProgressOverlay: View {
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("hg.nav.progress")
             .accessibilityValue("\(Int(f * 100))%")
+    }
+}
+
+// MARK: - 胶囊最右边的红播放键
+
+/// 红播放键：详情页开着就播这一部（有进度接着看），没详情就续播上次看到的那一集，都没有就回推荐流
+@MainActor
+enum HGNavPlay {
+    static func tap(_ router: HGRootRouter) {
+        Task { @MainActor in
+            let sid = router.detail?.series_id ?? HGLibrary.shared.history.first?.series.series_id
+            guard let sid else { router.go(.feed); return }
+            guard let d = try? await HGAPI.detail(sid), !d.episodes.isEmpty else { return }
+            let p = HGLibrary.shared.history.first { $0.series.series_id == sid }
+            let i = min(max(p?.episodeIndex ?? 0, 0), d.episodes.count - 1)
+            router.player = HGPlayerRequest(series: d.series, episodes: d.episodes, index: i, startAt: p?.position ?? 0)
+        }
     }
 }

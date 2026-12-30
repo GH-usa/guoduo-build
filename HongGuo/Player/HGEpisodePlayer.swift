@@ -178,8 +178,12 @@ final class HGPlaybackSession {
     private(set) var prevSlot: Slot?
     /// 回收下来的空播放器，下次备下一集时复用
     private var spare: AVPlayer?
-    /// 画面层已经出了第一帧的播放器
-    private var readyPlayers = Set<ObjectIdentifier>()
+    /// 画面层已经出过第一帧的「播放器 + 集」。推荐流一页一块层却共用一个播放器，
+    /// 以前只按播放器记：下一页还没出画就继承了「已出画」→ 首帧海报提前撤掉 → 每切一次黑一下。
+    private var readyKeys = Set<String>()
+    private func readyKey(_ p: AVPlayer, _ tag: String) -> String {
+        "\(ObjectIdentifier(p).hashValue)|\(tag)"
+    }
 
     /// 这一页挂哪个播放器：当前集 / 预备好的下一集 / 刚滑走的上一集；其余页没有
     func slot(for i: Int) -> (player: AVPlayer, output: AVPlayerItemVideoOutput?)? {
@@ -191,7 +195,8 @@ final class HGPlaybackSession {
     }
     func isDisplayReady(_ i: Int) -> Bool {
         guard let s = slot(for: i) else { return false }
-        return readyPlayers.contains(ObjectIdentifier(s.player))
+        let tag = episodes.indices.contains(i) ? episodes[i].vid : ""
+        return readyKeys.contains(readyKey(s.player, tag))
     }
 
     var status: String?
@@ -241,15 +246,19 @@ final class HGPlaybackSession {
     /// 首帧已解好（预热完成或已开播）
     private(set) var frameReady = false
     /// 画面层已经出了本集第一帧（AVPlayerLayer.isReadyForDisplay）：之前一直盖着首帧海报，不黑屏
-    var displayReady: Bool { readyPlayers.contains(ObjectIdentifier(player)) }
-    func setDisplayReady(_ r: Bool, for p: AVPlayer) {
-        let id = ObjectIdentifier(p)
+    var displayReady: Bool { readyKeys.contains(readyKey(player, episode.vid)) }
+    func setDisplayReady(_ r: Bool, for p: AVPlayer, tag: String = "") {
+        let prefix = "\(ObjectIdentifier(p).hashValue)|"
         if r {
-            if !readyPlayers.contains(id) { readyPlayers.insert(id) }
+            if !readyKeys.contains(readyKey(p, tag)) { readyKeys.insert(readyKey(p, tag)) }
             // 播放页这块出画面了：盒面那块可以撤了
             if p === player { HGShelfPreview.shared.dropLinger(p) }
+        } else if tag.isEmpty {
+            // 整台播放器作废（换片 / 回收）：它名下所有集一起清
+            readyKeys = readyKeys.filter { !$0.hasPrefix(prefix) }
+        } else {
+            readyKeys.remove(readyKey(p, tag))
         }
-        else if readyPlayers.contains(id) { readyPlayers.remove(id) }
     }
 
     /// 后面几集的首帧（vid → 图）：滑动途中相邻页直接显示真画面，转正后第一帧解出来之前也先盖着它
@@ -1192,7 +1201,7 @@ final class HGPlaybackSession {
                 let tag = self.episode.vid
                 if self.displayReady || HGVideoLayer.isShowing(self.player, tag: tag) {
                     // 层已经在窗口里出画了，只是「就绪上报」被旁边的页/新装的层冲掉了 —— 直接补齐，别再踢
-                    if !self.displayReady { self.setDisplayReady(true, for: self.player) }
+                    if !self.displayReady { self.setDisplayReady(true, for: self.player, tag: tag) }
                     return
                 }
                 guard self.player.timeControlStatus == .playing, self.player.rate > 0 else {

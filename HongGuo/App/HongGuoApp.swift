@@ -351,6 +351,7 @@ struct HGRootView: View {
                 if tab != .feed {
                     HGNavCapsule(entries: HGRootTab.navOrder.map { t in
                                      HGNavEntry(id: "tab.\(t)", title: tabTitle(t), icon: tabIcon(t), selected: t == tab) { tab = t }
+                                     + [HGNavEntry(id: "play", title: "播放", icon: "play.fill") { HGNavPlay.tap(router) }]
                                  },
                                  moreItems: [], moreOpen: .constant(false), onLeft: capsuleLeft,
                                  onMore: { router.settings = true })
