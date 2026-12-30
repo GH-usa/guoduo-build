@@ -90,7 +90,10 @@ final class HGLibrary {
 
     func markWatched(_ id: String, episode: Int) {
         guard episode > 0 else { return }
-        var set = watched[id] ?? Set(history.first(where: { $0.series.id == id }).map { Array(1...$0.index) } ?? [])
+        var set = watched[id] ?? []
+        if watched[id] == nil, let p = history.first(where: { $0.series.id == id }) {
+            set = Set(1...max(1, p.episodeIndex))
+        }
         guard !set.contains(episode) else { return }
         set.insert(episode)
         watched[id] = set
@@ -102,8 +105,8 @@ final class HGLibrary {
     func record(_ series: HGSeries, episode: Int, position: Double) {
         // 老记录只有「看到第几集」，第一次记录时把之前看过的都补齐，免得列表里全是没看过
         if watched[series.id] == nil {
-            let seen = history.first(where: { $0.series.id == series.id }).map { $0.index } ?? 0
-            if seen > 0 { watched[series.id] = Set(1...min(seen, max(episode, seen))) }
+            let seen = history.first(where: { $0.series.id == series.id })?.episodeIndex ?? 0
+            if seen > 0 { watched[series.id] = Set(1...seen) }
         }
         history.removeAll { $0.series.id == series.id }
         history.insert(Progress(series: series, episodeIndex: episode, position: position, updatedAt: Date()), at: 0)
