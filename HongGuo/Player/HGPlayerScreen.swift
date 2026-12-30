@@ -712,9 +712,11 @@ struct HGPlayerScreen: View {
             || ((session.slot(for: i)).map { HGVideoLayer.wasShown($0.player, tag: ep.vid) } ?? false)
         // 兜底帧：这一集自己的首帧海报还没合成好 → 拿相邻集（多半是刚播的那集）已缓存的海报顶 0.1 秒。
         // 纯黑兜底就是刷视频时「闪一下」的来源：新页画面层还没出第一帧，这里却什么都没有。
+        let _ = keepStill(displayReady: displayReady, ep: ep)
         let fallbackStill: UIImage? = session.posters[ep.vid]
+            ?? (session.lastStillTag == ep.vid ? session.lastStill : nil)
+            ?? session.lastStill
             ?? (i > 0 ? session.posters[session.episodes[i - 1].vid] : nil)
-            ?? (i + 1 < session.episodes.count ? session.posters[session.episodes[i + 1].vid] : nil)
         /// 转圈条件：AVPlayer 在等数据，或画面还没出第一帧
         func needsSpinner(displayReady: Bool, p: AVPlayer) -> Bool {
             p.reasonForWaitingToPlay != nil || !displayReady
@@ -1130,6 +1132,18 @@ struct HGPlayerScreen: View {
     // MARK: 下胶囊（DouDuo 概念模式）
 
     /// 胶囊 5 格跟首页同一根：首页 / 推荐 / 搜索 / 我的 / 更多
+    /// 画面一出就把这帧存下来当「接力帧」，下一集切换瞬间拿它顶住（比异步抓帧可靠）
+    private func keepStill(displayReady: Bool, ep: HGEpisode) {
+        guard displayReady, session.lastStillTag != ep.vid else { return }
+        DispatchQueue.main.async {
+            guard session.lastStillTag != ep.vid else { return }
+            if let shot = session.grabHoldFrame() {
+                session.lastStill = shot
+                session.lastStillTag = ep.vid
+            }
+        }
+    }
+
     /// 跟详情页红色「播放」按钮同一件事：拿整部剧的集数，从当前这集开播
     private func playWholeSeries() {
         let base = session.series

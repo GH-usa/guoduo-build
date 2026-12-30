@@ -263,6 +263,9 @@ final class HGPlaybackSession {
 
     /// 后面几集的首帧（vid → 图）：滑动途中相邻页直接显示真画面，转正后第一帧解出来之前也先盖着它
     private(set) var posters: [String: UIImage] = [:]
+    /// 刚才那集出画时的样子：换集瞬间新片还没出第一帧时用它顶住，别露黑
+    var lastStill: UIImage?
+    var lastStillTag: String = ""
     /// 首帧海报做的环境光（和实时环境光同一套处理）：滑过来那一页先用它，衔接不黑边、不跳色
     var ambientSeeds: [String: UIImage] = [:]
     private var aheadTask: Task<Void, Never>?
