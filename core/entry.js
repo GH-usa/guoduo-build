@@ -467,7 +467,12 @@ globalThis.HG = {
     if (cookie) for (const p of [r.author, ...r.cast]) if (p) delete p.followed;
     return { signedIn: !!cookie, ...r };
   }); },
-  authorWorks(callId, uid, cursor) { wrap(callId, () => authors.works({ uid, cursor })); },
+  authorWorks(callId, uid, cursor) { wrap(callId, async () => {
+    const cookie = await accountCookie().catch(() => '');
+    // 作品接口匿名一律 10001010A，有登录态就走账号版；失败再退回匿名，页面不至于整块报错
+    if (cookie) try { return await accountFeed.authorWorks({ cookie, uid, cursor }); } catch (e) { Native.log?.(`account read 作者作品带登录失败，退回匿名：${e?.message || e}`); }
+    return authors.works({ uid, cursor });
+  }); },
   authorProfile(callId, uid) { wrap(callId, async () => {
     const cookie = await accountCookie().catch(() => '');
     // 登录态读失败就退回匿名资料，页面照样能看

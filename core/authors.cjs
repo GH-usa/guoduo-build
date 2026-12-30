@@ -72,15 +72,16 @@ function worksTab(d) {
   return [Number(t.tab_type) || 0, Number(s?.tab_type) || 0];
 }
 
-/** 全部作品，按 cursor 翻页；cursor 里带着第一页查到的标签 */
-async function works({ uid, cursor }) {
+/** 全部作品，按 cursor 翻页；cursor 里带着第一页查到的标签。
+ *  post(path, body) 返回接口 data，方便匿名 / 登录态两种签名复用同一套解析 */
+async function worksVia(post, { uid, cursor }) {
   const id = uidOf(uid), path = `/novel/commentapi/user/profile/${id}/v1`;
   let tab, next = '';
   if (cursor) ({ tab, next } = JSON.parse(cursor));
-  else tab = worksTab(await call(path, {}, { aid: 8662, comment_source: 1506, extra_param: { enter_source: '12' }, locate_album_id: '', sort: 'time_desc', target_user_id: id }, '作品读取'));
+  else tab = worksTab(await post(path, { aid: 8662, comment_source: 1506, extra_param: { enter_source: '12' }, locate_album_id: '', sort: 'time_desc', target_user_id: id }));
   if (!tab) return { results: [], cursor: '', hasMore: false };
-  const d = await call(path, {}, { comment_source: 1506, count: 18, cursor: next, extra_param: { is_video_tab_comment: '1' }, locate_post_id: '',
-    profile_user_type: 0, sort: 'time_desc', sub_tab_type: tab[1], tab_type: tab[0], target_user_id: id }, '作品读取');
+  const d = await post(path, { comment_source: 1506, count: 18, cursor: next, extra_param: { is_video_tab_comment: '1' }, locate_post_id: '',
+    profile_user_type: 0, sort: 'time_desc', sub_tab_type: tab[1], tab_type: tab[0], target_user_id: id });
   const seen = new Set(), results = [];
   for (const row of d.data_list || []) {
     const v = row.video || {}, sid = text(v.video_id), title = text(v.common?.title);
@@ -93,4 +94,9 @@ async function works({ uid, cursor }) {
   return { results, cursor: more ? JSON.stringify({ tab, next: after }) : '', hasMore: more };
 }
 
-module.exports = { IDS, ofSeries, parsePeople, peopleQuery, profile, parseProfile, works, worksTab };
+/** 匿名版：走设备元数据签名（评论区的用户资料接口匿名时一律 10001010A） */
+async function works({ uid, cursor }) {
+  return worksVia((path, body) => call(path, {}, body, '作品读取'), { uid, cursor });
+}
+
+module.exports = { IDS, ofSeries, parsePeople, peopleQuery, profile, parseProfile, works, worksVia, worksTab };

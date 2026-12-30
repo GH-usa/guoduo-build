@@ -498,4 +498,20 @@ async function setLike({ cookie, sid, vid, like = true, signal } = {}) {
   return { ok: true };
 }
 
-module.exports = { forYou, historyAll, favorites, collectDramas, keepAlive, profile, reservations, useIdentity, addComment, addDanmaku, tvLoginScan, tvLoginConfirm, parseLoginQR, setFavorite, reportProgress, setLike, seriesPeople, authorProfile, followAuthor };
+/** 作者主页「剧作」列表：评论区的用户资料接口匿名一律 10001010A，必须登录态 */
+async function authorWorks({ cookie, uid, cursor, signal } = {}) {
+  if (!cookie) throw fail('登录后才能看作者作品', 'NOT_SIGNED_IN');
+  if (!/^\d{1,30}$/.test(String(uid || ''))) throw fail('作者编号无效', 'APP_INPUT');
+  const authors = require('./authors.cjs');
+  const post = async (apiPath, body) => {
+    const r = await signedPostRaw(cookie, apiPath, body, signal);
+    if (r.status !== 200 || !r.json) throw fail(`红果没有接收（HTTP ${r.status}）`, 'HTTP');
+    const code = String(r.json.code ?? '0');
+    if (code === '100' || /session_expired|not.?login/i.test(String(r.json.message || ''))) throw fail('登录已失效，请重新登录', 'SESSION_EXPIRED');
+    if (code !== '0') throw fail(`作品读取失败（${code}）`, 'APP_BUSINESS');
+    return r.json.data || {};
+  };
+  return authors.worksVia(post, { uid, cursor });
+}
+
+module.exports = { forYou, historyAll, favorites, collectDramas, keepAlive, profile, reservations, useIdentity, addComment, addDanmaku, tvLoginScan, tvLoginConfirm, parseLoginQR, setFavorite, reportProgress, setLike, seriesPeople, authorProfile, followAuthor, authorWorks };
