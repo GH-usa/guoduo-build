@@ -1125,9 +1125,24 @@ struct HGPlayerScreen: View {
     // MARK: 下胶囊（DouDuo 概念模式）
 
     /// 胶囊 5 格跟首页同一根：首页 / 推荐 / 搜索 / 我的 / 更多
+    /// 跟详情页红色「播放」按钮同一件事：拿整部剧的集数，从当前这集开播
+    private func playWholeSeries() {
+        let base = session.series
+        let cur = session.episode
+        let seed = session.episodes
+        Task { @MainActor in
+            var eps = seed
+            if let d = try? await HGAPI.detail(base.series_id), !d.episodes.isEmpty { eps = d.episodes }
+            guard !eps.isEmpty else { return }
+            let idx = eps.firstIndex(where: { $0.vid == cur.vid }) ?? 0
+            HGRootRouter.shared.player = HGPlayerRequest(series: base, episodes: eps, index: idx, startAt: 0)
+        }
+    }
+
     private var navEntries: [HGNavEntry] {
-        // 进了「播放全集 / 剧集详情」之后胶囊只留「更多」，别的都藏起来
-        if HGRootRouter.shared.detail != nil { return [] }
+        // 整剧播放页（从详情页红色「播放」进来的独立播放器）：胶囊只留「更多」
+        // 推荐/真人剧/漫剧 这些 feed 页照旧保留全部按钮
+        if feed == nil { return [] }
         var e = HGRootTab.navOrder.map { t in
             HGNavEntry(id: "tab.\(t)", title: t.navTitle, icon: t.navIcon, selected: feed != nil && t == .feed) {
                 if feed != nil && t == .feed { return }
@@ -1137,7 +1152,7 @@ struct HGPlayerScreen: View {
         }
         // 胶囊最右边：跟「为你推荐」缩略图上那颗一样的白圈播放键，点了播整部（进选集/全集界面）
         e.append(HGNavEntry(id: "play", title: "播放全集", icon: "play.circle") {
-            openAllEpisodes()
+            playWholeSeries()
         })
         return e
     }
