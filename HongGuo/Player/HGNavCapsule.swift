@@ -1205,12 +1205,15 @@ private struct HGNavProgressOverlay: View {
 enum HGNavPlay {
     static func tap(_ router: HGRootRouter) {
         Task { @MainActor in
-            let sid = router.detail?.series_id ?? HGLibrary.shared.history.first?.series.series_id
-            guard let sid else { router.go(.feed); return }
-            guard let d = try? await HGAPI.detail(sid), !d.episodes.isEmpty else { return }
-            let p = HGLibrary.shared.history.first { $0.series.series_id == sid }
+            let base = router.detail ?? HGLibrary.shared.history.first?.series
+            guard let base else { router.go(.feed); return }
+            guard let d = try? await HGAPI.detail(base.series_id), !d.episodes.isEmpty else { return }
+            let p = HGLibrary.shared.history.first { $0.series.series_id == base.series_id }
             let i = min(max(p?.episodeIndex ?? 0, 0), d.episodes.count - 1)
-            router.player = HGPlayerRequest(series: d.series, episodes: d.episodes, index: i, startAt: p?.position ?? 0)
+            var s = base
+            s.episode_count = d.episodes.count
+            if (s.cover ?? "").isEmpty { s.cover = d.cover }
+            router.player = HGPlayerRequest(series: s, episodes: d.episodes, index: i, startAt: p?.position ?? 0)
         }
     }
 }

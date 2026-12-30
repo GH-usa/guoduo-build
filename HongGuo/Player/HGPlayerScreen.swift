@@ -1148,6 +1148,9 @@ struct HGPlayerScreen: View {
         e.append(HGNavEntry(id: "tv", title: cast.active ? "停止投屏" : "投到电视", icon: "tv", selected: cast.active) {
             if cast.active { stopCast() } else { castToTV() }
         })
+        // 最右边那颗红播放键：播放 / 暂停当前视频
+        e.append(HGNavEntry(id: "play", title: session.isPlaying ? "暂停" : "播放",
+                            icon: session.isPlaying ? "pause.fill" : "play.fill") { session.togglePlay() })
         return e
     }
 

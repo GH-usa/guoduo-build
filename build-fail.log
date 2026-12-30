@@ -1,0 +1,1120 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project HongGuo.xcodeproj -scheme HongGuo -configuration Release -sdk iphoneos -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+
+Build settings from command line:
+    ARCHS = arm64
+    CODE_SIGN_IDENTITY = 
+    CODE_SIGNING_ALLOWED = NO
+    CODE_SIGNING_REQUIRED = NO
+    ONLY_ACTIVE_ARCH = NO
+    SDKROOT = iphoneos26.5
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:67cb3690abcc6c631f1deb59cb4920c05d078680, name:My Mac }
+{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+note: Using codesigning identity override: 
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'HongGuo' in project 'HongGuo' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: ebdbf643f94d1297e0449fbebe064a80
+Build description path: /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/XCBuildData/ebdbf643f94d1297e0449fbebe064a80.xcbuilddata
+CreateBuildDirectory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    builtin-create-build-directory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products
+
+CreateBuildDirectory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    builtin-create-build-directory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk /Users/runner/work/guoduo-build/guoduo-build/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -o /Users/runner/work/guoduo-build/guoduo-build/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    builtin-create-build-directory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo-3789ee1d18d1b51bbc533796c65a9005-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo-3789ee1d18d1b51bbc533796c65a9005-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    builtin-create-build-directory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    builtin-create-build-directory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    builtin-create-build-directory /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Script-5B86D9FE0E26F7947AC10B34.sh (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Script-5B86D9FE0E26F7947AC10B34.sh
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo_const_extract_protocols.json (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftFileList (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftConstValuesFileList (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.LinkFileList (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-OutputFileMap.json (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo.hmap (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo.hmap
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo.DependencyStaticMetadataFileList (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo.DependencyMetadataFileList (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-project-headers.hmap (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-own-target-headers.hmap (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-generated-files.hmap (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-all-target-headers.hmap (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-all-non-framework-target-headers.hmap (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    write-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-all-non-framework-target-headers.hmap
+
+MkDir /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    /bin/mkdir -p /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app
+
+PhaseScriptExecution 打包\ JS\ 核心 /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Script-5B86D9FE0E26F7947AC10B34.sh (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    export ACTION\=build
+    export AD_HOC_CODE_SIGNING_ALLOWED\=NO
+    export AGGREGATE_TRACKED_DOMAINS\=YES
+    export ALLOW_BUILD_REQUEST_OVERRIDES\=NO
+    export ALLOW_TARGET_PLATFORM_SPECIALIZATION\=NO
+    export ALTERNATE_GROUP\=staff
+    export ALTERNATE_MODE\=u+w,go-w,a+rX
+    export ALTERNATE_OWNER\=runner
+    export ALTERNATIVE_DISTRIBUTION_WEB\=NO
+    export ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES\=NO
+    export ALWAYS_SEARCH_USER_PATHS\=NO
+    export ALWAYS_USE_SEPARATE_HEADERMAPS\=NO
+    export ANDROID_DEPLOYMENT_TARGET\=21.0
+    export APPLICATION_EXTENSION_API_ONLY\=NO
+    export APPLY_RULES_IN_COPY_FILES\=NO
+    export APPLY_RULES_IN_COPY_HEADERS\=NO
+    export APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING\=YES
+    export ARCHS\=arm64
+    export ARCHS_BASE\=arm64
+    export ARCHS_STANDARD\=arm64
+    export ARCHS_STANDARD_32_64_BIT\=armv7\ arm64
+    export ARCHS_STANDARD_32_BIT\=armv7
+    export ARCHS_STANDARD_64_BIT\=arm64
+    export ARCHS_STANDARD_INCLUDING_64_BIT\=arm64
+    export ARCHS_UNIVERSAL_IPHONE_OS\=armv7\ arm64
+    export ASSETCATALOG_COMPILER_APPICON_NAME\=AppIcon
+    export AUTOMATICALLY_MERGE_DEPENDENCIES\=NO
+    export AUTOMATION_APPLE_EVENTS\=NO
+    export AVAILABLE_PLATFORMS\=android\ appletvos\ appletvsimulator\ driverkit\ freebsd\ iphoneos\ iphonesimulator\ linux\ macosx\ none\ openbsd\ qnx\ watchos\ watchsimulator\ webassembly\ xros\ xrsimulator
+    export BUILD_ACTIVE_RESOURCES_ONLY\=NO
+    export BUILD_COMPONENTS\=headers\ build
+    export BUILD_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products
+    export BUILD_LIBRARY_FOR_DISTRIBUTION\=NO
+    export BUILD_ONLY_KNOWN_LOCALIZATIONS\=NO
+    export BUILD_ROOT\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products
+    export BUILD_STYLE\=
+    export BUILD_VARIANTS\=normal
+    export BUILT_PRODUCTS_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos
+    export BUNDLE_CONTENTS_FOLDER_PATH_deep\=Contents/
+    export BUNDLE_EXECUTABLE_FOLDER_NAME_deep\=MacOS
+    export BUNDLE_EXTENSIONS_FOLDER_PATH\=Extensions
+    export BUNDLE_FORMAT\=shallow
+    export BUNDLE_FRAMEWORKS_FOLDER_PATH\=Frameworks
+    export BUNDLE_PLUGINS_FOLDER_PATH\=PlugIns
+    export BUNDLE_PRIVATE_HEADERS_FOLDER_PATH\=PrivateHeaders
+    export BUNDLE_PUBLIC_HEADERS_FOLDER_PATH\=Headers
+    export CACHE_ROOT\=/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/C/com.apple.DeveloperTools/26.6-17F113/Xcode
+    export CCHROOT\=/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/C/com.apple.DeveloperTools/26.6-17F113/Xcode
+    export CHMOD\=/bin/chmod
+    export CHOWN\=chown
+    export CLANG_ANALYZER_NONNULL\=YES
+    export CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION\=YES_AGGRESSIVE
+    export CLANG_CACHE_FINE_GRAINED_OUTPUTS\=YES
+    export CLANG_CXX_LANGUAGE_STANDARD\=gnu++14
+    export CLANG_CXX_LIBRARY\=libc++
+    export CLANG_ENABLE_EXPLICIT_MODULES\=YES
+    export CLANG_ENABLE_MODULES\=YES
+    export CLANG_ENABLE_OBJC_ARC\=YES
+    export CLANG_ENABLE_OBJC_WEAK\=YES
+    export CLANG_MODULES_BUILD_SESSION_FILE\=/Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Session.modulevalidation
+    export CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING\=YES
+    export CLANG_WARN_BOOL_CONVERSION\=YES
+    export CLANG_WARN_COMMA\=YES
+    export CLANG_WARN_CONSTANT_CONVERSION\=YES
+    export CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS\=YES
+    export CLANG_WARN_DIRECT_OBJC_ISA_USAGE\=YES_ERROR
+    export CLANG_WARN_DOCUMENTATION_COMMENTS\=YES
+    export CLANG_WARN_EMPTY_BODY\=YES
+    export CLANG_WARN_ENUM_CONVERSION\=YES
+    export CLANG_WARN_INFINITE_RECURSION\=YES
+    export CLANG_WARN_INT_CONVERSION\=YES
+    export CLANG_WARN_NON_LITERAL_NULL_CONVERSION\=YES
+    export CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF\=YES
+    export CLANG_WARN_OBJC_LITERAL_CONVERSION\=YES
+    export CLANG_WARN_OBJC_ROOT_CLASS\=YES_ERROR
+    export CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER\=YES
+    export CLANG_WARN_RANGE_LOOP_ANALYSIS\=YES
+    export CLANG_WARN_STRICT_PROTOTYPES\=YES
+    export CLANG_WARN_SUSPICIOUS_MOVE\=YES
+    export CLANG_WARN_UNGUARDED_AVAILABILITY\=YES_AGGRESSIVE
+    export CLANG_WARN_UNREACHABLE_CODE\=YES
+    export CLANG_WARN__DUPLICATE_METHOD_MATCH\=YES
+    export CLASS_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/JavaClasses
+    export CLEAN_PRECOMPS\=YES
+    export CLONE_HEADERS\=NO
+    export CODESIGNING_FOLDER_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app
+    export CODE_SIGNING_ALLOWED\=NO
+    export CODE_SIGNING_REQUIRED\=NO
+    export CODE_SIGN_CONTEXT_CLASS\=XCiPhoneOSCodeSignContext
+    export CODE_SIGN_INJECT_BASE_ENTITLEMENTS\=YES
+    export CODE_SIGN_STYLE\=Automatic
+    export COLOR_DIAGNOSTICS\=NO
+    export COMBINE_HIDPI_IMAGES\=NO
+    export COMPILATION_CACHE_CAS_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/CompilationCache.noindex
+    export COMPILATION_CACHE_KEEP_CAS_DIRECTORY\=YES
+    export COMPILER_INDEX_STORE_ENABLE\=Default
+    export COMPOSITE_SDK_DIRS\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/CompositeSDKs
+    export COMPRESS_PNG_FILES\=YES
+    export CONFIGURATION\=Release
+    export CONFIGURATION_BUILD_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos
+    export CONFIGURATION_TEMP_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos
+    export CONTENTS_FOLDER_PATH\=HongGuo.app
+    export CONTENTS_FOLDER_PATH_SHALLOW_BUNDLE_NO\=HongGuo.app/Contents
+    export CONTENTS_FOLDER_PATH_SHALLOW_BUNDLE_YES\=HongGuo.app
+    export COPYING_PRESERVES_HFS_DATA\=NO
+    export COPY_HEADERS_RUN_UNIFDEF\=NO
+    export COPY_PHASE_STRIP\=NO
+    export CORRESPONDING_SIMULATOR_PLATFORM_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform
+    export CORRESPONDING_SIMULATOR_PLATFORM_NAME\=iphonesimulator
+    export CORRESPONDING_SIMULATOR_SDK_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk
+    export CORRESPONDING_SIMULATOR_SDK_NAME\=iphonesimulator26.5
+    export CP\=/bin/cp
+    export CREATE_INFOPLIST_SECTION_IN_BINARY\=NO
+    export CURRENT_ARCH\=undefined_arch
+    export CURRENT_PROJECT_VERSION\=116
+    export CURRENT_VARIANT\=normal
+    export DEAD_CODE_STRIPPING\=YES
+    export DEBUGGING_SYMBOLS\=YES
+    export DEBUG_INFORMATION_FORMAT\=dwarf-with-dsym
+    export DEBUG_INFORMATION_VERSION\=compiler-default
+    export DEFAULT_COMPILER\=com.apple.compilers.llvm.clang.1_0
+    export DEFAULT_DEXT_INSTALL_PATH\=/System/Library/DriverExtensions
+    export DEFAULT_KEXT_INSTALL_PATH\=/System/Library/Extensions
+    export DEFINES_MODULE\=NO
+    export DEPLOYMENT_LOCATION\=NO
+    export DEPLOYMENT_POSTPROCESSING\=NO
+    export DEPLOYMENT_TARGET_SETTING_NAME\=IPHONEOS_DEPLOYMENT_TARGET
+    export DEPLOYMENT_TARGET_SUGGESTED_VALUES\=12.0\ 12.1\ 12.2\ 12.3\ 12.4\ 13.0\ 13.1\ 13.2\ 13.3\ 13.4\ 13.5\ 13.6\ 14.0\ 14.1\ 14.2\ 14.3\ 14.4\ 14.5\ 14.6\ 14.7\ 15.0\ 15.1\ 15.2\ 15.3\ 15.4\ 15.5\ 15.6\ 16.0\ 16.1\ 16.2\ 16.3\ 16.4\ 16.5\ 16.6\ 17.0\ 17.1\ 17.2\ 17.3\ 17.4\ 17.5\ 17.6\ 18.0\ 18.1\ 18.2\ 18.3\ 18.4\ 18.5\ 18.6\ 26.0\ 26.2\ 26.3\ 26.4\ 26.5
+    export DERIVED_FILES_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources
+    export DERIVED_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources
+    export DERIVED_SOURCES_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources
+    export DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER\=NO
+    export DEVELOPER_APPLICATIONS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Applications
+    export DEVELOPER_BIN_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/usr/bin
+    export DEVELOPER_DIR\=/Applications/Xcode_26.6.app/Contents/Developer
+    export DEVELOPER_FRAMEWORKS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Library/Frameworks
+    export DEVELOPER_FRAMEWORKS_DIR_QUOTED\=/Applications/Xcode_26.6.app/Contents/Developer/Library/Frameworks
+    export DEVELOPER_LIBRARY_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Library
+    export DEVELOPER_SDK_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs
+    export DEVELOPER_TOOLS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Tools
+    export DEVELOPER_USR_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/usr
+    export DEVELOPMENT_LANGUAGE\=en
+    export DIAGNOSE_MISSING_TARGET_DEPENDENCIES\=YES
+    export DIFF\=/usr/bin/diff
+    export DOCUMENTATION_FOLDER_PATH\=HongGuo.app/en.lproj/Documentation
+    export DONT_GENERATE_INFOPLIST_FILE\=NO
+    export DSTROOT\=/tmp/HongGuo.dst
+    export DT_TOOLCHAIN_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain
+    export DUMP_DEPENDENCIES\=NO
+    export DUMP_DEPENDENCIES_OUTPUT_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-BuildDependencyInfo.json
+    export DWARF_DSYM_FILE_NAME\=HongGuo.app.dSYM
+    export DWARF_DSYM_FILE_SHOULD_ACCOMPANY_PRODUCT\=NO
+    export DWARF_DSYM_FOLDER_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos
+    export DYNAMIC_LIBRARY_EXTENSION\=dylib
+    export EAGER_COMPILATION_ALLOW_SCRIPTS\=NO
+    export EAGER_LINKING\=NO
+    export EFFECTIVE_PLATFORM_NAME\=-iphoneos
+    export EFFECTIVE_SWIFT_VERSION\=5
+    export EMBEDDED_CONTENT_CONTAINS_SWIFT\=NO
+    export EMBEDDED_PROFILE_NAME\=embedded.mobileprovision
+    export EMBED_ASSET_PACKS_IN_PRODUCT_BUNDLE\=NO
+    export ENABLE_APP_SANDBOX\=NO
+    export ENABLE_CODE_COVERAGE\=YES
+    export ENABLE_COHORT_ARCHS\=NO
+    export ENABLE_CPLUSPLUS_BOUNDS_SAFE_BUFFERS\=NO
+    export ENABLE_C_BOUNDS_SAFETY\=NO
+    export ENABLE_DEBUG_DYLIB\=NO
+    export ENABLE_DEFAULT_HEADER_SEARCH_PATHS\=YES
+    export ENABLE_DEFAULT_SEARCH_PATHS\=YES
+    export ENABLE_ENHANCED_SECURITY\=NO
+    export ENABLE_HARDENED_RUNTIME\=NO
+    export ENABLE_HEADER_DEPENDENCIES\=YES
+    export ENABLE_INCOMING_NETWORK_CONNECTIONS\=NO
+    export ENABLE_NS_ASSERTIONS\=NO
+    export ENABLE_ON_DEMAND_RESOURCES\=YES
+    export ENABLE_OUTGOING_NETWORK_CONNECTIONS\=NO
+    export ENABLE_POINTER_AUTHENTICATION\=NO
+    export ENABLE_PREVIEWS\=NO
+    export ENABLE_RESOURCE_ACCESS_AUDIO_INPUT\=NO
+    export ENABLE_RESOURCE_ACCESS_BLUETOOTH\=NO
+    export ENABLE_RESOURCE_ACCESS_CALENDARS\=NO
+    export ENABLE_RESOURCE_ACCESS_CAMERA\=NO
+    export ENABLE_RESOURCE_ACCESS_CONTACTS\=NO
+    export ENABLE_RESOURCE_ACCESS_LOCATION\=NO
+    export ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY\=NO
+    export ENABLE_RESOURCE_ACCESS_PRINTING\=NO
+    export ENABLE_RESOURCE_ACCESS_USB\=NO
+    export ENABLE_SDK_IMPORTS\=NO
+    export ENABLE_SECURITY_COMPILER_WARNINGS\=NO
+    export ENABLE_STRICT_OBJC_MSGSEND\=YES
+    export ENABLE_TESTABILITY\=NO
+    export ENABLE_TESTING_SEARCH_PATHS\=NO
+    export ENABLE_USER_SCRIPT_SANDBOXING\=NO
+    export ENABLE_XOJIT_PREVIEWS\=NO
+    export ENFORCE_VALID_ARCHS\=YES
+    export ENTITLEMENTS_ALLOWED\=YES
+    export ENTITLEMENTS_DESTINATION\=Signature
+    export ENTITLEMENTS_REQUIRED\=NO
+    export EXCLUDED_INSTALLSRC_SUBDIRECTORY_PATTERNS\=.DS_Store\ .svn\ .git\ .hg\ CVS
+    export EXCLUDED_RECURSIVE_SEARCH_PATH_SUBDIRECTORIES\=\*.nib\ \*.lproj\ \*.framework\ \*.gch\ \*.xcode\*\ \*.xcassets\ \*.icon\ \(\*\)\ .DS_Store\ CVS\ .svn\ .git\ .hg\ \*.pbproj\ \*.pbxproj
+    export EXECUTABLES_FOLDER_PATH\=HongGuo.app/Executables
+    export EXECUTABLE_FOLDER_PATH\=HongGuo.app
+    export EXECUTABLE_FOLDER_PATH_SHALLOW_BUNDLE_NO\=HongGuo.app/MacOS
+    export EXECUTABLE_FOLDER_PATH_SHALLOW_BUNDLE_YES\=HongGuo.app
+    export EXECUTABLE_NAME\=HongGuo
+    export EXECUTABLE_PATH\=HongGuo.app/HongGuo
+    export EXTENSIONS_FOLDER_PATH\=HongGuo.app/Extensions
+    export FILE_LIST\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects/LinkFileList
+    export FIXED_FILES_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/FixedFiles
+    export FRAMEWORKS_FOLDER_PATH\=HongGuo.app/Frameworks
+    export FRAMEWORK_FLAG_PREFIX\=-framework
+    export FRAMEWORK_SEARCH_PATHS\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos\ 
+    export FRAMEWORK_VERSION\=A
+    export FULL_PRODUCT_NAME\=HongGuo.app
+    export FUSE_BUILD_PHASES\=YES
+    export FUSE_BUILD_SCRIPT_PHASES\=NO
+    export GCC3_VERSION\=3.3
+    export GCC_C_LANGUAGE_STANDARD\=gnu11
+    export GCC_DYNAMIC_NO_PIC\=NO
+    export GCC_INLINES_ARE_PRIVATE_EXTERN\=YES
+    export GCC_NO_COMMON_BLOCKS\=YES
+    export GCC_PFE_FILE_C_DIALECTS\=c\ objective-c\ c++\ objective-c++
+    export GCC_SYMBOLS_PRIVATE_EXTERN\=YES
+    export GCC_THUMB_SUPPORT\=YES
+    export GCC_TREAT_WARNINGS_AS_ERRORS\=NO
+    export GCC_VERSION\=com.apple.compilers.llvm.clang.1_0
+    export GCC_VERSION_IDENTIFIER\=com_apple_compilers_llvm_clang_1_0
+    export GCC_WARN_64_TO_32_BIT_CONVERSION\=YES
+    export GCC_WARN_ABOUT_RETURN_TYPE\=YES_ERROR
+    export GCC_WARN_UNDECLARED_SELECTOR\=YES
+    export GCC_WARN_UNINITIALIZED_AUTOS\=YES_AGGRESSIVE
+    export GCC_WARN_UNUSED_FUNCTION\=YES
+    export GCC_WARN_UNUSED_VARIABLE\=YES
+    export GENERATED_MODULEMAP_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/GeneratedModuleMaps-iphoneos
+    export GENERATE_INFOPLIST_FILE\=YES
+    export GENERATE_INTERMEDIATE_TEXT_BASED_STUBS\=YES
+    export GENERATE_PKGINFO_FILE\=YES
+    export GENERATE_PRELINK_OBJECT_FILE\=NO
+    export GENERATE_PROFILING_CODE\=NO
+    export GENERATE_TEXT_BASED_STUBS\=NO
+    export GID\=20
+    export GROUP\=staff
+    export HEADERMAP_INCLUDES_FLAT_ENTRIES_FOR_TARGET_BEING_BUILT\=YES
+    export HEADERMAP_INCLUDES_FRAMEWORK_ENTRIES_FOR_ALL_PRODUCT_TYPES\=YES
+    export HEADERMAP_INCLUDES_FRAMEWORK_ENTRIES_FOR_TARGETS_NOT_BEING_BUILT\=YES
+    export HEADERMAP_INCLUDES_NONPUBLIC_NONPRIVATE_HEADERS\=YES
+    export HEADERMAP_INCLUDES_PROJECT_HEADERS\=YES
+    export HEADERMAP_USES_FRAMEWORK_PREFIX_ENTRIES\=YES
+    export HEADERMAP_USES_VFS\=NO
+    export HEADER_SEARCH_PATHS\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/include\ \ /Users/runner/work/guoduo-build/guoduo-build/Vendor/lvguo
+    export HOME\=/Users/runner
+    export HOST_ARCH\=arm64
+    export HOST_PLATFORM\=macosx
+    export ICONV\=/usr/bin/iconv
+    export IMPLICIT_DEPENDENCY_DOMAIN\=default
+    export INDEX_STORE_COMPRESS\=NO
+    export INDEX_STORE_ONLY_PROJECT_FILES\=NO
+    export INFOPLIST_ENABLE_CFBUNDLEICONS_MERGE\=YES
+    export INFOPLIST_EXPAND_BUILD_SETTINGS\=YES
+    export INFOPLIST_FILE\=HongGuo/Info.plist
+    export INFOPLIST_KEY_CFBundleDisplayName\=果多
+    export INFOPLIST_KEY_ITSAppUsesNonExemptEncryption\=NO
+    export INFOPLIST_KEY_NSCameraUsageDescription\=扫电视上的二维码，连接果多\ TV\ 遥控。
+    export INFOPLIST_KEY_NSLocalNetworkUsageDescription\=果多需要访问本地网络，才能找到你家里的电视、安装果多\ TV\ 和用手机遥控。
+    export INFOPLIST_KEY_UILaunchScreen_Generation\=YES
+    export INFOPLIST_KEY_UISupportedInterfaceOrientations\=UIInterfaceOrientationPortrait\ UIInterfaceOrientationLandscapeLeft\ UIInterfaceOrientationLandscapeRight
+    export INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad\=UIInterfaceOrientationPortrait\ UIInterfaceOrientationPortraitUpsideDown\ UIInterfaceOrientationLandscapeLeft\ UIInterfaceOrientationLandscapeRight
+    export INFOPLIST_OUTPUT_FORMAT\=binary
+    export INFOPLIST_PATH\=HongGuo.app/Info.plist
+    export INFOPLIST_PREPROCESS\=NO
+    export INFOSTRINGS_PATH\=HongGuo.app/en.lproj/InfoPlist.strings
+    export INLINE_PRIVATE_FRAMEWORKS\=NO
+    export INSTALLAPI_IGNORE_SKIP_INSTALL\=YES
+    export INSTALLHDRS_COPY_PHASE\=NO
+    export INSTALLHDRS_SCRIPT_PHASE\=NO
+    export INSTALL_DIR\=/tmp/HongGuo.dst/Applications
+    export INSTALL_GROUP\=staff
+    export INSTALL_MODE_FLAG\=u+w,go-w,a+rX
+    export INSTALL_OWNER\=runner
+    export INSTALL_PATH\=/Applications
+    export INSTALL_ROOT\=/tmp/HongGuo.dst
+    export IPHONEOS_DEPLOYMENT_TARGET\=17.0
+    export IS_UNOPTIMIZED_BUILD\=NO
+    export JAVAC_DEFAULT_FLAGS\=-J-Xms64m\ -J-XX:NewSize\=4M\ -J-Dfile.encoding\=UTF8
+    export JAVA_APP_STUB\=/System/Library/Frameworks/JavaVM.framework/Resources/MacOS/JavaApplicationStub
+    export JAVA_ARCHIVE_CLASSES\=YES
+    export JAVA_ARCHIVE_TYPE\=JAR
+    export JAVA_COMPILER\=/usr/bin/javac
+    export JAVA_FOLDER_PATH\=HongGuo.app/Java
+    export JAVA_FRAMEWORK_RESOURCES_DIRS\=Resources
+    export JAVA_JAR_FLAGS\=cv
+    export JAVA_SOURCE_SUBDIR\=.
+    export JAVA_USE_DEPENDENCIES\=YES
+    export JAVA_ZIP_FLAGS\=-urg
+    export JIKES_DEFAULT_FLAGS\=+E\ +OLDCSO
+    export KASAN_CFLAGS_CLASSIC\=-DKASAN\=1\ -DKASAN_CLASSIC\=1\ -fsanitize\=address\ -mllvm\ -asan-globals-live-support\ -mllvm\ -asan-force-dynamic-shadow
+    export KASAN_CFLAGS_TBI\=-DKASAN\=1\ -DKASAN_TBI\=1\ -fsanitize\=kernel-hwaddress\ -mllvm\ -hwasan-recover\=0\ -mllvm\ -hwasan-instrument-atomics\=0\ -mllvm\ -hwasan-instrument-stack\=1\ -mllvm\ -hwasan-generate-tags-with-calls\=1\ -mllvm\ -hwasan-instrument-with-calls\=1\ -mllvm\ -hwasan-use-short-granules\=0\ -mllvm\ -hwasan-memory-access-callback-prefix\=__asan_
+    export KASAN_DEFAULT_CFLAGS\=-DKASAN\=1\ -DKASAN_CLASSIC\=1\ -fsanitize\=address\ -mllvm\ -asan-globals-live-support\ -mllvm\ -asan-force-dynamic-shadow
+    export KEEP_PRIVATE_EXTERNS\=NO
+    export LD_DEPENDENCY_INFO_FILE\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/undefined_arch/HongGuo_dependency_info.dat
+    export LD_EXPORT_SYMBOLS\=YES
+    export LD_GENERATE_MAP_FILE\=NO
+    export LD_MAP_FILE_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-LinkMap-normal-undefined_arch.txt
+    export LD_NO_PIE\=NO
+    export LD_QUOTE_LINKER_ARGUMENTS_FOR_COMPILER_DRIVER\=YES
+    export LD_RUNPATH_SEARCH_PATHS\=\ @executable_path/Frameworks
+    export LD_RUNPATH_SEARCH_PATHS_YES\=@loader_path/../Frameworks
+    export LD_SHARED_CACHE_ELIGIBLE\=Automatic
+    export LD_WARN_DUPLICATE_LIBRARIES\=NO
+    export LD_WARN_UNUSED_DYLIBS\=NO
+    export LEGACY_DEVELOPER_DIR\=/Applications/Xcode_26.6.app/Contents/PlugIns/Xcode3Core.ideplugin/Contents/SharedSupport/Developer
+    export LEX\=lex
+    export LIBRARY_DEXT_INSTALL_PATH\=/Library/DriverExtensions
+    export LIBRARY_FLAG_NOSPACE\=YES
+    export LIBRARY_FLAG_PREFIX\=-l
+    export LIBRARY_KEXT_INSTALL_PATH\=/Library/Extensions
+    export LIBRARY_SEARCH_PATHS\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos\ \ /Users/runner/work/guoduo-build/guoduo-build/Vendor/lvguo/ios
+    export LINKER_DISPLAYS_MANGLED_NAMES\=NO
+    export LINK_FILE_LIST_normal_arm64\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.LinkFileList
+    export LINK_OBJC_RUNTIME\=YES
+    export LINK_WITH_STANDARD_LIBRARIES\=YES
+    export LLVM_TARGET_TRIPLE_OS_VERSION\=ios17.0
+    export LLVM_TARGET_TRIPLE_VENDOR\=apple
+    export LM_AUX_CONST_METADATA_LIST_PATH_normal_arm64\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftConstValuesFileList
+    export LOCALIZATION_EXPORT_SUPPORTED\=YES
+    export LOCALIZATION_PREFERS_STRING_CATALOGS\=NO
+    export LOCALIZED_RESOURCES_FOLDER_PATH\=HongGuo.app/en.lproj
+    export LOCALIZED_STRING_CODE_COMMENTS\=NO
+    export LOCALIZED_STRING_MACRO_NAMES\=NSLocalizedString\ CFCopyLocalizedString
+    export LOCALIZED_STRING_SWIFTUI_SUPPORT\=YES
+    export LOCAL_ADMIN_APPS_DIR\=/Applications/Utilities
+    export LOCAL_APPS_DIR\=/Applications
+    export LOCAL_DEVELOPER_DIR\=/Library/Developer
+    export LOCAL_LIBRARY_DIR\=/Library
+    export LOCROOT\=/Users/runner/work/guoduo-build/guoduo-build
+    export LOCSYMROOT\=/Users/runner/work/guoduo-build/guoduo-build
+    export MACH_O_TYPE\=mh_execute
+    export MAC_OS_X_PRODUCT_BUILD_VERSION\=25G342
+    export MAC_OS_X_VERSION_ACTUAL\=260703
+    export MAC_OS_X_VERSION_MAJOR\=260000
+    export MAC_OS_X_VERSION_MINOR\=260700
+    export MAKE_MERGEABLE\=NO
+    export MARKETING_VERSION\=2.0-mod66-ios17
+    export MERGEABLE_LIBRARY\=NO
+    export MERGED_BINARY_TYPE\=none
+    export MERGE_LINKED_LIBRARIES\=NO
+    export METAL_LIBRARY_FILE_BASE\=default
+    export METAL_LIBRARY_OUTPUT_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app
+    export MODULES_FOLDER_PATH\=HongGuo.app/Modules
+    export MODULE_CACHE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex
+    export MTL_ENABLE_DEBUG_INFO\=NO
+    export MTL_FAST_MATH\=YES
+    export NATIVE_ARCH\=arm64
+    export NATIVE_ARCH_32_BIT\=arm
+    export NATIVE_ARCH_64_BIT\=arm64
+    export NATIVE_ARCH_ACTUAL\=arm64
+    export NO_COMMON\=YES
+    export OBJECT_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects
+    export OBJECT_FILE_DIR_normal\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal
+    export OBJROOT\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex
+    export ONLY_ACTIVE_ARCH\=NO
+    export OS\=MACOS
+    export OSAC\=/usr/bin/osacompile
+    export OTHER_CFLAGS\=\ -ffile-prefix-map\=/Users/runner\=\~
+    export OTHER_CPLUSPLUSFLAGS\=\ -ffile-prefix-map\=/Users/runner\=\~
+    export OTHER_LDFLAGS\=\ -Wl,-oso_prefix,/Users/runner/work/guoduo-build/guoduo-build/\ -llvguo_core\ -lc++\ -framework\ Security\ -framework\ SystemConfiguration
+    export OTHER_SWIFT_FLAGS\=\ -file-prefix-map\ /Users/runner\=\~\ -debug-prefix-map\ /Users/runner\=\~
+    export PACKAGE_TYPE\=com.apple.package-type.wrapper.application
+    export PASCAL_STRINGS\=YES
+    export PATH\=/Applications/Xcode_26.6.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/PlugIns/SWBUniversalPlatformPlugin.bundle/Contents/Frameworks/SWBUniversalPlatform.framework/Resources:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.CShCB8/Metal.xctoolchain/usr/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.CShCB8/Metal.xctoolchain/usr/local/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.CShCB8/Metal.xctoolchain/usr/libexec:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/usr/local/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/lib/ruby/gems/3.4.0/bin:/opt/homebrew/opt/ruby@3.4/bin:/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/runner/.cargo/bin:/usr/local/opt/curl/bin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/Users/runner/.yarn/bin:/Users/runner/Library/Android/sdk/tools:/Users/runner/Library/Android/sdk/platform-tools:/Library/Frameworks/Python.framework/Versions/Current/bin:/Library/Frameworks/Mono.framework/Versions/Current/Commands:/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/.dotnet/tools
+    export PATH_PREFIXES_EXCLUDED_FROM_HEADER_DEPENDENCIES\=/usr/include\ /usr/local/include\ /System/Library/Frameworks\ /System/Library/PrivateFrameworks\ /Applications/Xcode_26.6.app/Contents/Developer/Headers\ /Applications/Xcode_26.6.app/Contents/Developer/SDKs\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms
+    export PBDEVELOPMENTPLIST_PATH\=HongGuo.app/pbdevelopment.plist
+    export PER_ARCH_MODULE_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/undefined_arch
+    export PER_ARCH_OBJECT_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/undefined_arch
+    export PER_VARIANT_OBJECT_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal
+    export PKGINFO_FILE_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/PkgInfo
+    export PKGINFO_PATH\=HongGuo.app/PkgInfo
+    export PLATFORM_DEVELOPER_APPLICATIONS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Applications
+    export PLATFORM_DEVELOPER_BIN_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin
+    export PLATFORM_DEVELOPER_LIBRARY_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Library
+    export PLATFORM_DEVELOPER_SDK_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs
+    export PLATFORM_DEVELOPER_TOOLS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Tools
+    export PLATFORM_DEVELOPER_USR_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr
+    export PLATFORM_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform
+    export PLATFORM_DISPLAY_NAME\=iOS
+    export PLATFORM_FAMILY_NAME\=iOS
+    export PLATFORM_NAME\=iphoneos
+    export PLATFORM_PREFERRED_ARCH\=arm64
+    export PLATFORM_PRODUCT_BUILD_VERSION\=23F81a
+    export PLATFORM_REQUIRES_SWIFT_AUTOLINK_EXTRACT\=NO
+    export PLATFORM_REQUIRES_SWIFT_MODULEWRAP\=NO
+    export PLATFORM_USES_DSYMS\=YES
+    export PLIST_FILE_OUTPUT_FORMAT\=binary
+    export PLUGINS_FOLDER_PATH\=HongGuo.app/PlugIns
+    export PRECOMPS_INCLUDE_HEADERS_FROM_BUILT_PRODUCTS_DIR\=YES
+    export PRECOMP_DESTINATION_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/PrefixHeaders
+    export PRIVATE_HEADERS_FOLDER_PATH\=HongGuo.app/PrivateHeaders
+    export PROCESSED_INFOPLIST_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/undefined_arch/Processed-Info.plist
+    export PRODUCT_BUNDLE_IDENTIFIER\=me.rrmm.hongguo
+    export PRODUCT_BUNDLE_PACKAGE_TYPE\=APPL
+    export PRODUCT_MODULE_NAME\=HongGuo
+    export PRODUCT_NAME\=HongGuo
+    export PRODUCT_SETTINGS_PATH\=/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Info.plist
+    export PRODUCT_TYPE\=com.apple.product-type.application
+    export PROFILING_CODE\=NO
+    export PROJECT\=HongGuo
+    export PROJECT_DERIVED_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/DerivedSources
+    export PROJECT_DIR\=/Users/runner/work/guoduo-build/guoduo-build
+    export PROJECT_FILE_PATH\=/Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    export PROJECT_GUID\=3789ee1d18d1b51bbc533796c65a9005
+    export PROJECT_NAME\=HongGuo
+    export PROJECT_TEMP_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build
+    export PROJECT_TEMP_ROOT\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex
+    export PROVISIONING_PROFILE_REQUIRED\=YES
+    export PROVISIONING_PROFILE_REQUIRED_YES_YES\=YES
+    export PROVISIONING_PROFILE_SUPPORTED\=YES
+    export PUBLIC_HEADERS_FOLDER_PATH\=HongGuo.app/Headers
+    export RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET\=15.0
+    export RECURSIVE_SEARCH_PATHS_FOLLOW_SYMLINKS\=YES
+    export REMOVE_CVS_FROM_RESOURCES\=YES
+    export REMOVE_GIT_FROM_RESOURCES\=YES
+    export REMOVE_HEADERS_FROM_EMBEDDED_BUNDLES\=YES
+    export REMOVE_HG_FROM_RESOURCES\=YES
+    export REMOVE_STATIC_EXECUTABLES_FROM_EMBEDDED_BUNDLES\=YES
+    export REMOVE_SVN_FROM_RESOURCES\=YES
+    export RESCHEDULE_INDEPENDENT_HEADERS_PHASES\=YES
+    export REZ_COLLECTOR_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/ResourceManagerResources
+    export REZ_OBJECTS_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/ResourceManagerResources/Objects
+    export REZ_SEARCH_PATHS\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos\ 
+    export RPATH_ORIGIN\=@loader_path
+    export RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES\=NO
+    export RUNTIME_EXCEPTION_ALLOW_JIT\=NO
+    export RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY\=NO
+    export RUNTIME_EXCEPTION_DEBUGGING_TOOL\=NO
+    export RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION\=NO
+    export RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION\=NO
+    export SCANNING_PCM_KEEP_CACHE_DIRECTORY\=YES
+    export SCAN_ALL_SOURCE_FILES_FOR_INCLUDES\=NO
+    export SCRIPTS_FOLDER_PATH\=HongGuo.app/Scripts
+    export SCRIPT_INPUT_FILE_COUNT\=0
+    export SCRIPT_INPUT_FILE_LIST_COUNT\=0
+    export SCRIPT_OUTPUT_FILE_COUNT\=0
+    export SCRIPT_OUTPUT_FILE_LIST_COUNT\=0
+    export SDKROOT\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk
+    export SDK_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk
+    export SDK_DIR_iphoneos\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk
+    export SDK_DIR_iphoneos26_5\=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk
+    export SDK_NAME\=iphoneos26.5
+    export SDK_NAMES\=iphoneos26.5
+    export SDK_PRODUCT_BUILD_VERSION\=23F81a
+    export SDK_STAT_CACHE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build
+    export SDK_STAT_CACHE_ENABLE\=YES
+    export SDK_STAT_CACHE_PATH\=/Users/runner/work/guoduo-build/guoduo-build/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+    export SDK_VERSION\=26.5
+    export SDK_VERSION_ACTUAL\=260500
+    export SDK_VERSION_MAJOR\=260000
+    export SDK_VERSION_MINOR\=260500
+    export SED\=/usr/bin/sed
+    export SEPARATE_STRIP\=NO
+    export SEPARATE_SYMBOL_EDIT\=NO
+    export SET_DIR_MODE_OWNER_GROUP\=YES
+    export SET_FILE_MODE_OWNER_GROUP\=NO
+    export SHALLOW_BUNDLE\=YES
+    export SHALLOW_BUNDLE_TRIPLE\=ios
+    export SHALLOW_BUNDLE_ios_macabi\=NO
+    export SHALLOW_BUNDLE_macos\=NO
+    export SHARED_DERIVED_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/DerivedSources
+    export SHARED_FRAMEWORKS_FOLDER_PATH\=HongGuo.app/SharedFrameworks
+    export SHARED_PRECOMPS_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/PrecompiledHeaders
+    export SHARED_SUPPORT_FOLDER_PATH\=HongGuo.app/SharedSupport
+    export SKIP_INSTALL\=NO
+    export SKIP_MERGEABLE_LIBRARY_BUNDLE_HOOK\=NO
+    export SOURCE_ROOT\=/Users/runner/work/guoduo-build/guoduo-build
+    export SRCROOT\=/Users/runner/work/guoduo-build/guoduo-build
+    export STRINGSDATA_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/undefined_arch
+    export STRINGSDATA_ROOT\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build
+    export STRINGS_FILE_INFOPLIST_RENAME\=YES
+    export STRINGS_FILE_OUTPUT_ENCODING\=binary
+    export STRING_CATALOG_GENERATE_SYMBOLS\=NO
+    export STRIP_BITCODE_FROM_COPIED_FILES\=YES
+    export STRIP_INSTALLED_PRODUCT\=YES
+    export STRIP_STYLE\=all
+    export STRIP_SWIFT_SYMBOLS\=YES
+    export SUPPORTED_DEVICE_FAMILIES\=1,2
+    export SUPPORTED_PLATFORMS\=iphoneos\ iphonesimulator
+    export SUPPORTS_MACCATALYST\=NO
+    export SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD\=YES
+    export SUPPORTS_ON_DEMAND_RESOURCES\=YES
+    export SUPPORTS_TEXT_BASED_API\=NO
+    export SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD\=YES
+    export SUPPRESS_WARNINGS\=NO
+    export SWIFT_COMPILATION_MODE\=wholemodule
+    export SWIFT_EMIT_CONST_VALUE_PROTOCOLS\=AnyResolverProviding\ AppEntity\ AppEnum\ AppExtension\ AppIntent\ AppIntentsPackage\ AppShortcutProviding\ AppShortcutsProvider\ DynamicOptionsProvider\ EntityQuery\ ExtensionPointDefining\ IntentValueQuery\ Resolver\ TransientEntity\ _AssistantIntentsProvider\ _GenerativeFunctionExtractable\ _IntentValueRepresentable
+    export SWIFT_EMIT_LOC_STRINGS\=NO
+    export SWIFT_ENABLE_EXPLICIT_MODULES\=YES
+    export SWIFT_OBJC_BRIDGING_HEADER\=HongGuo/LVCore-Bridging.h
+    export SWIFT_OPTIMIZATION_LEVEL\=-O
+    export SWIFT_PLATFORM_TARGET_PREFIX\=ios
+    export SWIFT_RESPONSE_FILE_PATH_normal_arm64\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftFileList
+    export SWIFT_VERSION\=5.0
+    export SYMROOT\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products
+    export SYSTEM_ADMIN_APPS_DIR\=/Applications/Utilities
+    export SYSTEM_APPS_DIR\=/Applications
+    export SYSTEM_CORE_SERVICES_DIR\=/System/Library/CoreServices
+    export SYSTEM_DEMOS_DIR\=/Applications/Extras
+    export SYSTEM_DEVELOPER_APPS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Applications
+    export SYSTEM_DEVELOPER_BIN_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/usr/bin
+    export SYSTEM_DEVELOPER_DEMOS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Applications/Utilities/Built\ Examples
+    export SYSTEM_DEVELOPER_DIR\=/Applications/Xcode_26.6.app/Contents/Developer
+    export SYSTEM_DEVELOPER_DOC_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/ADC\ Reference\ Library
+    export SYSTEM_DEVELOPER_GRAPHICS_TOOLS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Applications/Graphics\ Tools
+    export SYSTEM_DEVELOPER_JAVA_TOOLS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Applications/Java\ Tools
+    export SYSTEM_DEVELOPER_PERFORMANCE_TOOLS_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Applications/Performance\ Tools
+    export SYSTEM_DEVELOPER_RELEASENOTES_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/ADC\ Reference\ Library/releasenotes
+    export SYSTEM_DEVELOPER_TOOLS\=/Applications/Xcode_26.6.app/Contents/Developer/Tools
+    export SYSTEM_DEVELOPER_TOOLS_DOC_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/ADC\ Reference\ Library/documentation/DeveloperTools
+    export SYSTEM_DEVELOPER_TOOLS_RELEASENOTES_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/ADC\ Reference\ Library/releasenotes/DeveloperTools
+    export SYSTEM_DEVELOPER_USR_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/usr
+    export SYSTEM_DEVELOPER_UTILITIES_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Applications/Utilities
+    export SYSTEM_DEXT_INSTALL_PATH\=/System/Library/DriverExtensions
+    export SYSTEM_DOCUMENTATION_DIR\=/Library/Documentation
+    export SYSTEM_EXTENSIONS_FOLDER_PATH\=HongGuo.app/SystemExtensions
+    export SYSTEM_EXTENSIONS_FOLDER_PATH_SHALLOW_BUNDLE_NO\=HongGuo.app/Library/SystemExtensions
+    export SYSTEM_EXTENSIONS_FOLDER_PATH_SHALLOW_BUNDLE_YES\=HongGuo.app/SystemExtensions
+    export SYSTEM_KEXT_INSTALL_PATH\=/System/Library/Extensions
+    export SYSTEM_LIBRARY_DIR\=/System/Library
+    export TAPI_DEMANGLE\=YES
+    export TAPI_ENABLE_PROJECT_HEADERS\=NO
+    export TAPI_LANGUAGE\=objective-c
+    export TAPI_LANGUAGE_STANDARD\=compiler-default
+    export TAPI_USE_SRCROOT\=YES
+    export TAPI_VERIFY_MODE\=Pedantic
+    export TARGETED_DEVICE_FAMILY\=1,2
+    export TARGETNAME\=HongGuo
+    export TARGET_BUILD_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos
+    export TARGET_NAME\=HongGuo
+    export TARGET_TEMP_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build
+    export TEMP_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build
+    export TEMP_FILES_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build
+    export TEMP_FILE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build
+    export TEMP_ROOT\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex
+    export TEMP_SANDBOX_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/TemporaryTaskSandboxes
+    export TEST_FRAMEWORK_SEARCH_PATHS\=\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Library/Frameworks\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/Developer/Library/Frameworks
+    export TEST_LIBRARY_SEARCH_PATHS\=\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib
+    export TOOLCHAINS\=com.apple.dt.toolchain.Metal.32023.883\ com.apple.dt.toolchain.XcodeDefault
+    export TOOLCHAIN_DIR\=/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.CShCB8/Metal.xctoolchain
+    export TOOLCHAIN_VERSION\=32023.883
+    export TREAT_MISSING_BASELINES_AS_TEST_FAILURES\=NO
+    export TREAT_MISSING_SCRIPT_PHASE_OUTPUTS_AS_ERRORS\=NO
+    export UID\=501
+    export UNINSTALLED_PRODUCTS_DIR\=/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/UninstalledProducts
+    export UNLOCALIZED_RESOURCES_FOLDER_PATH\=HongGuo.app
+    export UNLOCALIZED_RESOURCES_FOLDER_PATH_SHALLOW_BUNDLE_NO\=HongGuo.app/Resources
+    export UNLOCALIZED_RESOURCES_FOLDER_PATH_SHALLOW_BUNDLE_YES\=HongGuo.app
+    export UNSTRIPPED_PRODUCT\=NO
+    export USER\=runner
+    export USER_APPS_DIR\=/Users/runner/Applications
+    export USER_LIBRARY_DIR\=/Users/runner/Library
+    export USE_DYNAMIC_NO_PIC\=YES
+    export USE_HEADERMAP\=YES
+    export USE_HEADER_SYMLINKS\=NO
+    export VALIDATE_DEVELOPMENT_ASSET_PATHS\=YES_ERROR
+    export VALIDATE_PRODUCT\=NO
+    export VALID_ARCHS\=arm64\ arm64e\ armv7\ armv7s
+    export VERBOSE_PBXCP\=NO
+    export VERSIONPLIST_PATH\=HongGuo.app/version.plist
+    export VERSION_INFO_BUILDER\=runner
+    export VERSION_INFO_FILE\=HongGuo_vers.c
+    export VERSION_INFO_STRING\=\"@\(\#\)PROGRAM:HongGuo\ \ PROJECT:HongGuo-116\"
+    export WORKSPACE_DIR\=/Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+    export WRAPPER_EXTENSION\=app
+    export WRAPPER_NAME\=HongGuo.app
+    export WRAPPER_SUFFIX\=.app
+    export WRAP_ASSET_PACKS_IN_SEPARATE_DIRECTORIES\=NO
+    export XCODE_APP_SUPPORT_DIR\=/Applications/Xcode_26.6.app/Contents/Developer/Library/Xcode
+    export XCODE_PRODUCT_BUILD_VERSION\=17F113
+    export XCODE_VERSION_ACTUAL\=2660
+    export XCODE_VERSION_MAJOR\=2600
+    export XCODE_VERSION_MINOR\=2660
+    export XPCSERVICES_FOLDER_PATH\=HongGuo.app/XPCServices
+    export YACC\=yacc
+    export _DISCOVER_COMMAND_LINE_LINKER_INPUTS\=YES
+    export _DISCOVER_COMMAND_LINE_LINKER_INPUTS_INCLUDE_WL\=YES
+    export _LD_MULTIARCH\=YES
+    export _WRAPPER_CONTENTS_DIR_SHALLOW_BUNDLE_NO\=/Contents
+    export _WRAPPER_PARENT_PATH_SHALLOW_BUNDLE_NO\=/..
+    export _WRAPPER_RESOURCES_DIR_SHALLOW_BUNDLE_NO\=/Resources
+    export __DIAGNOSE_DEPRECATED_ARCHS\=YES
+    export __IS_NOT_MACOS\=YES
+    export __IS_NOT_MACOS_macosx\=NO
+    export __IS_NOT_SIMULATOR\=YES
+    export __IS_NOT_SIMULATOR_simulator\=NO
+    export __ORIGINAL_SDK_DEFINED_LLVM_TARGET_TRIPLE_SYS\=ios
+    export arch\=undefined_arch
+    export variant\=normal
+    /bin/sh -c /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Script-5B86D9FE0E26F7947AC10B34.sh
+
+MkDir /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/unthinned (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    /bin/mkdir -p /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/thinned (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    /bin/mkdir -p /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Assets.xcassets (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Assets.xcassets --compile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 17.0 --platform iphoneos --bundle-identifier me.rrmm.hongguo --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/hgcore.js /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Resources/hgcore.js (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Resources/hgcore.js /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app
+
+CpResource /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/OFL.txt /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Resources/Fonts/OFL.txt (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Resources/Fonts/OFL.txt /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app
+
+CpResource /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/MaShanZheng-Regular.ttf /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Resources/Fonts/MaShanZheng-Regular.ttf (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Resources/Fonts/MaShanZheng-Regular.ttf /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app
+
+CompileAssetCatalogVariant thinned /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Assets.xcassets (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Assets.xcassets --compile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 17.0 --platform iphoneos
+/* com.apple.actool.compilation-results */
+/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver HongGuo normal arm64 com.apple.xcode.tools.swift.compiler (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name HongGuo -O -whole-module-optimization @/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftFileList -file-prefix-map /Users/runner\=\~ -debug-prefix-map /Users/runner\=\~ -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios17.0 -g -module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos -F /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-generated-files.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-own-target-headers.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-project-headers.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/Vendor/lvguo -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-Swift.h -import-objc-header /Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h -working-directory /Users/runner/work/guoduo-build/guoduo-build -no-emit-module-separately-wmo
+
+SwiftDriver\ Compilation HongGuo normal arm64 com.apple.xcode.tools.swift.compiler (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name HongGuo -O -whole-module-optimization @/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.SwiftFileList -file-prefix-map /Users/runner\=\~ -debug-prefix-map /Users/runner\=\~ -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios17.0 -g -module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos -F /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-generated-files.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-own-target-headers.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-project-headers.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/Vendor/lvguo -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-Swift.h -import-objc-header /Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h -working-directory /Users/runner/work/guoduo-build/guoduo-build -no-emit-module-separately-wmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdbool-1TMO25YB1AFY8XN4IFZNY34PX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ptrauth-4NELXOQUJN796DRMAM2NLM887.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_SwiftConcurrencyShims-60JGL9H59GF75GFF4ODL8ORH0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftShims-1RGPD3FN3I5WTOXK5FYHCIFPO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/DeveloperToolsSupport-1DYYVA4I348UADKB4BFAMEBN3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ptrcheck-8ZC2OWG919TYEYQZA42XMYESY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stddef-DHG1GNCHIRSCSNAXG8OPK52FA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_AvailabilityInternal-1ZNGRV7GQ5RYHKKNRJUVWH420.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_float-DUL97YM40O6FQ9DKRNEVEIWZS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdarg-2W6BP51DIKNWDFGT3QYTKGPDJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation1-53PRFWZ4R6WJ8O8FPP3Z7R7YO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation2-DHH2AWOBOTKZYNMUQ53EMO50S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ExtensionFoundation-233TNX20AMHCGZ669BU6YHZKS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_limits-9WU5YNYDHBABUY6UE0N06DIB0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_tgmath-C8M9AFLVRA35NHUH706CFNA0O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdint-37RJ9R913H7195JSRH6Y8ERR5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/sys_types-7ZUXR7ZMVEY134M6TX3K7QDBQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation3-7SD3NA10VE7KZ5BRC0ZSMLL48.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdatomic-DD1NLNU61BG7ZPCCFT0379ZRX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_intrinsics-6476I0F6I674M51U1MU5OPW07.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_inttypes-4BS9VREOPUNTIVYW35SNDR0ZP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CommonCrypto-231XP73AJ7EYOQSDID0NB2N7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Darwin-7WXK30J7KDH2ZPBL4LFSEMXZF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/simd-ETVFFWLEUZI9CECAP3WKVIZJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Spatial-BDSPQ7JQQCY1VOPD44AUYOOMK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ObjectiveC-E966E3POLJWKET9TSUHAGPDPQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MachO-BMN7SX3BHRDME07RD6QX7MSWU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Compression-27MAMC5K2JJGTQE4TGJX90SW3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os_object-8GAJXT2WZ85V2JG7QQIJUNVI8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os_workgroup-BT25X9K1FD72NGSYI1TFFGDD2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Dispatch-ECU6LNLBA8R98HE3ALYCTB17K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/dnssd-7PXZ9CRWST6UMEG9VI3O6RFG8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreFoundation-3SMNG57MTTB5RB1141MRYTQVK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/XPC-9ZFYQUX3EE0ZN2HPFG4FT0RCH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Security-341WVI8PU49ZUN53GS7WAEFNM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreGraphics-6GR4DJVLJGQP4NW0P3AW41XOY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os-BV5MOFB4XH5CE0OQZ9AKM1VRU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreAudioTypes-DHXX6QGCGNO3REOVPPRMIEFIU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreText-VEXNXLA5MZOWWUQ434LQ9FZE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ImageIO-CQZSI8PT12L8GIPNP0I5BPS95.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreAudio-3MR54NAYRE837NT3KSJE6XTL7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CFNetwork-ATHHKXNLINZ044EZV0BZAJ03U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Foundation-6CQ9008OBF48U5IZCYQP5BO17.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/LocalAuthentication-E8KDTZZZF035GLNQ3OBVEPBSC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UIUtilities-28ZU2Z9E3Q2NRUHW6D1YLFOOW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_LocationEssentials-A0AZIGYSDSS8IJW3E4D6P9QIJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/FileProvider-58AU1N1AS5MR7I0UWPOECVHFU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Symbols-CLG10I5X25VZH6DZ4KKLQNWK7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreLocation-1B7NAT29EXQ5KN33B7MF5VARG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreMIDI-2KV9CS399TJIZ678I46S6YR6Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreData-5QB66QSGA2LITEJ12B01B5J8O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UniformTypeIdentifiers-A0YKYAG2MZ93ORGIU6544HXN1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/DataDetection-CW02UAAUF1VXTMH24O47G4Q8M.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Network-A35VA5DT25V6LL10WBEXYCOW2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/IOSurface-A4ZTP9S4JW476SOPR188IWFXN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/JavaScriptCore-3R9ZXZVJGMZ6IBEJCDBZGA4GO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVRouting-BCJPZSTZ6I6TFMX52HYKXQLU6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/OpenGLES-68V1D2NQNN8OJBNHJNO29APXF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaAccessibility-CD0LAD7W3J48R7WCYSCI5NRV3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Accessibility-2OC1XRJ7OXQAY3K15AK7ENL2A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Metal-BR6BX39O2UWBSRJYG9IKZWMLW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UserNotifications-ATQHZCK3PYP9LWBV7E3PHV7BM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/OSLog-D171R2U2T6ZQ1NJI9MOQVRS4C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AudioToolbox-EZVWV33G5FLC5ELZOUH34VOBM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreTransferable-7REM9FPNH3U4IVCWK51MFU21K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreVideo-BNE6HIN0LE7IRYNM7HVAM5FR3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreMedia-89M6WGLF6ILX5BHBO4MZGP5K4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/QuartzCore-EZ711Y5KRO4GFCEHQQUSTPD70.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreImage-4QGHDVCIRZ88CFS61A2TIQWD6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftUICore-2U18LVQYGYPQXJT918VKLWJ8F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaToolbox-1UEKCNF7E0WORVWAN3CW4PG45.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVFAudio-ASCDZ3S46DEWVSGOXC5H5740U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UIKit-B08Y6PPYE3UF98MX22N4THIBV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVFoundation-AQWOLLCF2VBVEII7GVFZ9I9JE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Photos-9E5YE719YJH77AW1TK7H5BMMV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVKit-1T8MNDG62O9H0MTC4BP7V8PQR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/PhotosUI-PWLBGEQ0MREAJMNL1W87JHW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaPlayer-CILI364FJRCRXBBZ33C5TN2V1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftUI-5L31H058Z9K9D4O1J48JKDS5.pcm
+
+SwiftGeneratePch normal arm64 Compiling\ bridging\ header (in target 'HongGuo' from project 'HongGuo')
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h:1:9: note: in file included from /Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h:1:
+1 | #import "lvguo_core.h"
+  |         `- note: in file included from /Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h:1:
+2 | 
+
+/Users/runner/work/guoduo-build/guoduo-build/Vendor/lvguo/lvguo_core.h:60:59: warning: '/*' within block comment
+58 | 
+59 | /**
+60 |  * 启动核心内嵌轻量 HTTP/1.1 服务，提供 `/api/*`、`/api/capabilities`、`/api/call` 与 `/media/:vid.mp4`。
+   |                                 `- warning: '/*' within block comment
+61 |  * - `bind_addr`: 监听地址，如 `"127.0.0.1:0"` 或 `"0.0.0.0:8780"`
+62 |  * - `static_dir`: 可选磁盘静态目录（搭配 `lvguo_register_asset_provider` 使用时可传 NULL）
+
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h:1:9: note: in file included from /Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h:1:
+1 | #import "lvguo_core.h"
+  |         `- note: in file included from /Users/runner/work/guoduo-build/guoduo-build/HongGuo/LVCore-Bridging.h:1:
+2 | 
+
+2 warnings generated.
+/Users/runner/work/guoduo-build/guoduo-build/Vendor/lvguo/lvguo_core.h:60:59: warning: '/*' within block comment
+58 | 
+59 | /**
+60 |  * 启动核心内嵌轻量 HTTP/1.1 服务，提供 `/api/*`、`/api/capabilities`、`/api/call` 与 `/media/:vid.mp4`。
+   |                                 `- warning: '/*' within block comment
+61 |  * - `bind_addr`: 监听地址，如 `"127.0.0.1:0"` 或 `"0.0.0.0:8780"`
+62 |  * - `static_dir`: 可选磁盘静态目录（搭配 `lvguo_register_asset_provider` 使用时可传 NULL）
+
+SwiftDriverJobDiscovery normal arm64 Compiling bridging header (in target 'HongGuo' from project 'HongGuo')
+
+SwiftCompile normal arm64 Compiling\ DDMediaRail.swift,\ DYDanmakuEngine.swift,\ DYDanmakuSupport.swift,\ DYDeskLight.swift,\ DYDuoLayout.swift,\ DYLiveAdaptiveLayout.swift,\ DYPictureInPicture.swift,\ DYVideoAmbient.swift,\ DYVideoFit.swift,\ FCDeviceNames.swift,\ FCFeedback.swift,\ FCFeedbackApp.swift,\ FCVideoCompressor.swift,\ HGAdb.swift,\ HGAuthorView.swift,\ HGCameraRing.swift,\ HGCast.swift,\ HGCastPicker.swift,\ HGCencDecryptor.swift,\ HGCompat.swift,\ HGConsolePane.swift,\ HGCore.swift,\ HGCoreUpdater.swift,\ HGDetailView.swift,\ HGDisableScrollToTop.swift,\ HGDiscoverView.swift,\ HGEpisodePlayer.swift,\ HGFeedView.swift,\ HGFollow.swift,\ HGGestureGuide.swift,\ HGHomeView.swift,\ HGImageCache.swift,\ HGJumpWatch.swift,\ HGKeychain.swift,\ HGLibrary.swift,\ HGMediaCache.swift,\ HGMineView.swift,\ HGModels.swift,\ HGNativeCrypto.swift,\ HGNavCapsule.swift,\ HGOffline.swift,\ HGOfflineManager.swift,\ HGOfflinePicker.swift,\ HGPlayerScreen.swift,\ HGPlayerSheets.swift,\ HGQuality.swift,\ HGShelfHome.swift,\ HGStorageFiles.swift,\ HGStorageRing.swift,\ HGStorageScreen.swift,\ HGStream.swift,\ HGTVInstall.swift,\ HGTVInstallView.swift,\ HGTVRemote.swift,\ HGTVRemoteView.swift,\ HGTabBarProbe.swift,\ HGTabletop.swift,\ HGTheme.swift,\ HGTrace.swift,\ HGUpdateChecker.swift,\ HGUpdateViews.swift,\ HongGuoApp.swift,\ LVCore.swift,\ ODDouyinAccount.swift,\ ODNotices.swift,\ PlayerGestureView.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DDMediaRail.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDanmakuEngine.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDanmakuSupport.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDeskLight.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDuoLayout.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYLiveAdaptiveLayout.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYPictureInPicture.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYVideoAmbient.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYVideoFit.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCDeviceNames.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/FCFeedback.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/FCFeedbackApp.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCVideoCompressor.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGAdb.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGAuthorView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGCameraRing.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCast.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGCastPicker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCencDecryptor.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/HGCompat.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGConsolePane.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCore.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCoreUpdater.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGDetailView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGDisableScrollToTop.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGDiscoverView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGEpisodePlayer.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGFeedView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGFollow.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGGestureGuide.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGHomeView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGJumpWatch.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGKeychain.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGLibrary.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGMediaCache.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGMineView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGModels.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGNativeCrypto.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGNavCapsule.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGOffline.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGOfflineManager.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGOfflinePicker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerSheets.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGQuality.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGShelfHome.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageFiles.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageRing.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageScreen.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGStream.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTVInstall.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTVInstallView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTVRemote.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTVRemoteView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabBarProbe.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabletop.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTheme.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTrace.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGUpdateChecker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGUpdateViews.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/App/HongGuoApp.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/LVCore.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/ODDouyinAccount.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/ODNotices.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/PlayerGestureView.swift /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols.swift /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/OSLog.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/TipKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Accessibility.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreVideo.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/QuartzCore.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Observation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Foundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/UIKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/ExtensionFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AVFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CryptoKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Combine.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/LightweightCodeRequirements.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/DeveloperToolsSupport.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation2.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreGraphics.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/MediaAccessibility.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/MediaPlayer.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Synchronization.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation3.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_Builtin_float.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/simd.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/DataDetection.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Swift.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreMIDI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/SwiftUICore.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/UniformTypeIdentifiers.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Distributed.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Dispatch.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_StringProcessing.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Darwin.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/PhotosUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/System.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreData.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation1.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/ObjectiveC.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreMedia.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_AVKit_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/os.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Metal.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreText.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AVKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_PhotosUI_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_Concurrency.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreLocation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreAudio.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Spatial.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreTransferable.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/XPC.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Network.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AudioToolbox.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/FileProvider.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Compression.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Photos.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/LocalAuthentication.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AVFAudio.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreImage.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Symbols.swiftmodule/arm64e-apple-ios.swiftmodule /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVKit-1T8MNDG62O9H0MTC4BP7V8PQR.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/IOSurface-A4ZTP9S4JW476SOPR188IWFXN.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UIKit-B08Y6PPYE3UF98MX22N4THIBV.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/DataDetection-CW02UAAUF1VXTMH24O47G4Q8M.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_intrinsics-6476I0F6I674M51U1MU5OPW07.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UserNotifications-ATQHZCK3PYP9LWBV7E3PHV7BM.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ptrcheck-8ZC2OWG919TYEYQZA42XMYESY.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CFNetwork-ATHHKXNLINZ044EZV0BZAJ03U.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdint-37RJ9R913H7195JSRH6Y8ERR5.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_tgmath-C8M9AFLVRA35NHUH706CFNA0O.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVFoundation-AQWOLLCF2VBVEII7GVFZ9I9JE.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreVideo-BNE6HIN0LE7IRYNM7HVAM5FR3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Security-341WVI8PU49ZUN53GS7WAEFNM.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation3-7SD3NA10VE7KZ5BRC0ZSMLL48.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_AvailabilityInternal-1ZNGRV7GQ5RYHKKNRJUVWH420.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Metal-BR6BX39O2UWBSRJYG9IKZWMLW.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation2-DHH2AWOBOTKZYNMUQ53EMO50S.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Foundation-6CQ9008OBF48U5IZCYQP5BO17.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/PhotosUI-PWLBGEQ0MREAJMNL1W87JHW.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreAudioTypes-DHXX6QGCGNO3REOVPPRMIEFIU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation1-53PRFWZ4R6WJ8O8FPP3Z7R7YO.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/DeveloperToolsSupport-1DYYVA4I348UADKB4BFAMEBN3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreData-5QB66QSGA2LITEJ12B01B5J8O.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreMIDI-2KV9CS399TJIZ678I46S6YR6Q.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AudioToolbox-EZVWV33G5FLC5ELZOUH34VOBM.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreText-VEXNXLA5MZOWWUQ434LQ9FZE.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaToolbox-1UEKCNF7E0WORVWAN3CW4PG45.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UIUtilities-28ZU2Z9E3Q2NRUHW6D1YLFOOW.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Network-A35VA5DT25V6LL10WBEXYCOW2.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Photos-9E5YE719YJH77AW1TK7H5BMMV.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os-BV5MOFB4XH5CE0OQZ9AKM1VRU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UniformTypeIdentifiers-A0YKYAG2MZ93ORGIU6544HXN1.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Compression-27MAMC5K2JJGTQE4TGJX90SW3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ptrauth-4NELXOQUJN796DRMAM2NLM887.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/JavaScriptCore-3R9ZXZVJGMZ6IBEJCDBZGA4GO.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/sys_types-7ZUXR7ZMVEY134M6TX3K7QDBQ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/FileProvider-58AU1N1AS5MR7I0UWPOECVHFU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdbool-1TMO25YB1AFY8XN4IFZNY34PX.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ObjectiveC-E966E3POLJWKET9TSUHAGPDPQ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreImage-4QGHDVCIRZ88CFS61A2TIQWD6.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MachO-BMN7SX3BHRDME07RD6QX7MSWU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ImageIO-CQZSI8PT12L8GIPNP0I5BPS95.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Darwin-7WXK30J7KDH2ZPBL4LFSEMXZF.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/simd-ETVFFWLEUZI9CECAP3WKVIZJ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaAccessibility-CD0LAD7W3J48R7WCYSCI5NRV3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftShims-1RGPD3FN3I5WTOXK5FYHCIFPO.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdarg-2W6BP51DIKNWDFGT3QYTKGPDJ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreFoundation-3SMNG57MTTB5RB1141MRYTQVK.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Accessibility-2OC1XRJ7OXQAY3K15AK7ENL2A.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/LocalAuthentication-E8KDTZZZF035GLNQ3OBVEPBSC.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os_object-8GAJXT2WZ85V2JG7QQIJUNVI8.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdatomic-DD1NLNU61BG7ZPCCFT0379ZRX.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_LocationEssentials-A0AZIGYSDSS8IJW3E4D6P9QIJ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreAudio-3MR54NAYRE837NT3KSJE6XTL7.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stddef-DHG1GNCHIRSCSNAXG8OPK52FA.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/OSLog-D171R2U2T6ZQ1NJI9MOQVRS4C.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVFAudio-ASCDZ3S46DEWVSGOXC5H5740U.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_SwiftConcurrencyShims-60JGL9H59GF75GFF4ODL8ORH0.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ExtensionFoundation-233TNX20AMHCGZ669BU6YHZKS.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreGraphics-6GR4DJVLJGQP4NW0P3AW41XOY.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_float-DUL97YM40O6FQ9DKRNEVEIWZS.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CommonCrypto-231XP73AJ7EYOQSDID0NB2N7.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreLocation-1B7NAT29EXQ5KN33B7MF5VARG.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Dispatch-ECU6LNLBA8R98HE3ALYCTB17K.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftUICore-2U18LVQYGYPQXJT918VKLWJ8F.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreMedia-89M6WGLF6ILX5BHBO4MZGP5K4.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_inttypes-4BS9VREOPUNTIVYW35SNDR0ZP.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreTransferable-7REM9FPNH3U4IVCWK51MFU21K.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaPlayer-CILI364FJRCRXBBZ33C5TN2V1.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVRouting-BCJPZSTZ6I6TFMX52HYKXQLU6.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/QuartzCore-EZ711Y5KRO4GFCEHQQUSTPD70.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_limits-9WU5YNYDHBABUY6UE0N06DIB0.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os_workgroup-BT25X9K1FD72NGSYI1TFFGDD2.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/XPC-9ZFYQUX3EE0ZN2HPFG4FT0RCH.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Spatial-BDSPQ7JQQCY1VOPD44AUYOOMK.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/dnssd-7PXZ9CRWST6UMEG9VI3O6RFG8.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Symbols-CLG10I5X25VZH6DZ4KKLQNWK7.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/OpenGLES-68V1D2NQNN8OJBNHJNO29APXF.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftUI-5L31H058Z9K9D4O1J48JKDS5.pcm /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-dependencies-1.json /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-primary-Bridging-header.pch (in target 'HongGuo' from project 'HongGuo')
+CompileSwift normal arm64 (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDanmakuSupport.swift:237:17: warning: initialization of immutable value 'lanes' was never used; consider replacing with assignment to '_' or removing it
+            let lanes = min(density.maxLanes, Int(max(0, (region.bottom - region.top) / DYDanmakuStyle.laneHeight)))
+            ~~~~^~~~~
+            _
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCVideoCompressor.swift:90:27: warning: capture of 'input' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+                    while input.isReadyForMoreMediaData {
+                          ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetWriterInput.h:39:12: note: class 'AVAssetWriterInput' does not conform to the 'Sendable' protocol
+@interface AVAssetWriterInput : NSObject
+           ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCVideoCompressor.swift:91:31: warning: capture of 'reader' with non-Sendable type 'AVAssetReader' in a '@Sendable' closure
+                        guard reader.status == .reading, let buf = output.copyNextSampleBuffer() else {
+                              ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetReader.h:63:12: note: class 'AVAssetReader' does not conform to the 'Sendable' protocol
+@interface AVAssetReader : NSObject
+           ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCVideoCompressor.swift:91:68: warning: capture of 'output' with non-Sendable type 'AVAssetReaderOutput' in a '@Sendable' closure
+                        guard reader.status == .reading, let buf = output.copyNextSampleBuffer() else {
+                                                                   ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetReaderOutput.h:43:12: note: class 'AVAssetReaderOutput' does not conform to the 'Sendable' protocol
+@interface AVAssetReaderOutput : NSObject
+           ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGDetailView.swift:70:102: warning: backward matching of the unlabeled trailing closure is deprecated; label the argument with 'play' to suppress this warning
+                                 resumeTitle: continueTitle, backToVideo: onPlay != nil || fromFeed) { start(at: $0, resume: $1) }
+                                                                                                   ~ ^
+                                                                                                   , play:                        )
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabletop.swift:127:8: note: 'init(series:detail:crease:current:resumeTitle:play:backToVideo:)' declared here
+struct HGDetailTabletop: View {
+       ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGEpisodePlayer.swift:140:31: warning: capture of 'e' with non-Sendable type 'AVAudioEngine?' in a '@Sendable' closure
+                    guard let e, engine === e else { return }
+                              ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/AVFAudio.framework/Headers/AVAudioEngine.h:161:12: note: class 'AVAudioEngine' does not conform to the 'Sendable' protocol
+@interface AVAudioEngine : NSObject {
+           ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGEpisodePlayer.swift:2:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFAudio'
+import AVKit
+^
+@preconcurrency 
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGEpisodePlayer.swift:991:111: warning: 'isPlayable' was deprecated in iOS 16.0: Use load(.isPlayable) instead
+            HGTrace.log("装配 视频轨=\(vts.count) 音频轨=\(ats.count) 编码=\(fourcc) 可播=\(asset.isPlayable)")
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift:56:14: warning: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead; this is an error in the Swift 6 language mode
+        lock.lock()
+             ^
+Foundation.NSLock.lock:2:11: note: 'lock()' declared here
+open func lock()}
+          ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift:57:39: warning: instance method 'unlock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead; this is an error in the Swift 6 language mode
+        if let t = inflight[k] { lock.unlock(); return await t.value }
+                                      ^
+Foundation.NSLock.unlock:2:11: note: 'unlock()' declared here
+open func unlock()}
+          ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift:81:14: warning: instance method 'unlock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead; this is an error in the Swift 6 language mode
+        lock.unlock()
+             ^
+Foundation.NSLock.unlock:2:11: note: 'unlock()' declared here
+open func unlock()}
+          ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift:83:14: warning: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead; this is an error in the Swift 6 language mode
+        lock.lock(); inflight[k] = nil; lock.unlock()
+             ^
+Foundation.NSLock.lock:2:11: note: 'lock()' declared here
+open func lock()}
+          ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift:83:46: warning: instance method 'unlock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead; this is an error in the Swift 6 language mode
+        lock.lock(); inflight[k] = nil; lock.unlock()
+                                             ^
+Foundation.NSLock.unlock:2:11: note: 'unlock()' declared here
+open func unlock()}
+          ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGNavCapsule.swift:584:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead.
+        .onChange(of: picking) { v in
+         ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGNavCapsule.swift:1213:55: error: value of type 'HGDetail' has no member 'series'
+            router.player = HGPlayerRequest(series: d.series, episodes: d.episodes, index: i, startAt: p?.position ?? 0)
+                                                    ~ ^~~~~~
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGOffline.swift:76:9: warning: main actor-isolated static property 'lock' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+        lock.lock(); defer { lock.unlock() }
+        ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGOffline.swift:50:24: note: static property declared here
+    private static let lock = NSLock()
+                       ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGOffline.swift:76:30: warning: main actor-isolated static property 'lock' can not be referenced from a nonisolated context; this is an error in the Swift 6 language mode
+        lock.lock(); defer { lock.unlock() }
+                             ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGOffline.swift:50:24: note: static property declared here
+    private static let lock = NSLock()
+                       ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift:717:9: warning: application of result builder 'ViewBuilder' disabled by explicit 'return' statement
+        return ZStack {
+        ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift:709:5: note: remove the attribute to explicitly disable the result builder
+    @ViewBuilder
+    ^~~~~~~~~~~~
+    
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift:717:9: note: remove 'return' statements to apply the result builder
+        return ZStack {
+        ^~~~~~~
+        
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift:1212:123: warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+                                  text: HGRailMemo.text("likes", stat?.likes.map { DDMedia.count($0 + (liked ? 1 : 0)) }) ?? "点赞",
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift:1215:104: warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+                                  text: HGRailMemo.text("comments", stat?.comments.map(DDMedia.count)) ?? "评论",
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift:1221:131: warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+                              text: HGRailMemo.text("favorite", session.stats?.follows.map { DDMedia.count($0 + (fav ? 1 : 0)) }) ?? "收藏",
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift:1948:39: warning: main actor-isolated property 'active' can not be referenced from a Sendable closure
+            guard let self, self.pip?.active != true else { return }
+                                      ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYPictureInPicture.swift:10:33: note: property declared here
+    @Published private(set) var active = false
+                                ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabletop.swift:222:107: warning: backward matching of the unlabeled trailing closure is deprecated; label the argument with 'onBack' to suppress this warning
+                                    resume: p.map { "续播第 \($0.episodeIndex + 1) 集" } ?? "播放") { play(s, d, p?.episodeIndex ?? 0, resume: true) }
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabletop.swift:63:16: note: 'init(count:resume:onResume:onBack:)' declared here
+private struct HGEpisodeHeader: View {
+               ^
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/App/HongGuoApp.swift:353:62: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+                                     HGNavEntry(id: "tab.\(t)", title: tabTitle(t), icon: tabIcon(t), selected: t == tab) { tab = t }
+                                                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Failed frontend command:
+/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DDMediaRail.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDanmakuEngine.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDanmakuSupport.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDeskLight.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDuoLayout.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYLiveAdaptiveLayout.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYPictureInPicture.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYVideoAmbient.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYVideoFit.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCDeviceNames.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/FCFeedback.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/FCFeedbackApp.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCVideoCompressor.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGAdb.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGAuthorView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGCameraRing.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCast.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGCastPicker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCencDecryptor.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/HGCompat.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGConsolePane.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCore.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCoreUpdater.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGDetailView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGDisableScrollToTop.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGDiscoverView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGEpisodePlayer.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGFeedView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGFollow.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGGestureGuide.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGHomeView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGJumpWatch.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGKeychain.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGLibrary.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGMediaCache.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGMineView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGModels.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGNativeCrypto.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGNavCapsule.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGOffline.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGOfflineManager.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGOfflinePicker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerSheets.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGQuality.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGShelfHome.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageFiles.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageRing.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageScreen.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGStream.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTVInstall.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTVInstallView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTVRemote.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTVRemoteView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabBarProbe.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabletop.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTheme.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTrace.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGUpdateChecker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGUpdateViews.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/App/HongGuoApp.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/LVCore.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/ODDouyinAccount.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/ODNotices.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/PlayerGestureView.swift /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols.swift -supplementary-output-file-map /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/supplementaryOutputs-1 -target arm64-apple-ios17.0 -module-can-import-version DeveloperToolsSupport 23.40.26 23.40.26 -disable-cross-import-overlay-search -swift-module-cross-import AVKit /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/System/Library/Frameworks/AVKit.framework/Modules/AVKit.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import AVKit /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/AVKit.framework/Modules/AVKit.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import Darwin /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/usr/include/Darwin.swiftcrossimport/xlocale.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/WidgetKit.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/WidgetKit.swiftoverlay -load-resolved-plugin /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libFoundationMacros.dylib\#/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#FoundationMacros -load-resolved-plugin /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libObservationMacros.dylib\#/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#ObservationMacros -load-resolved-plugin /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libPreviewsMacros.dylib\#/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#PreviewsMacros -load-resolved-plugin /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -load-resolved-plugin /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib\#/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftUIMacros -load-resolved-plugin /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libTipKitMacros.dylib\#/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#TipKitMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-dependencies-1.json -debug-module-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo.swiftmodule -Xllvm -aarch64-use-tbi -enable-objc-interop -stack-check -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -I /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos -F /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos -no-color-diagnostics -Xcc -fno-color-diagnostics -g -debug-info-format\=dwarf -dwarf-version\=4 -module-cache-path /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -swift-version 5 -O -file-prefix-map /Users/runner\=\~ -debug-prefix-map /Users/runner\=\~ -serialize-debugging-options -const-gather-protocols-file /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo_const_extract_protocols.json -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/runner/work/guoduo-build/guoduo-build -file-compilation-dir /Users/runner/work/guoduo-build/guoduo-build -Xcc -ivfsstatcache -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/swift-overrides.hmap -Xcc -iquote -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-generated-files.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-own-target-headers.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/HongGuo-project-headers.hmap -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/Vendor/lvguo -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources -import-objc-header /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-primary-Bridging-header.pch -no-auto-bridging-header-chaining -module-name HongGuo -frontend-parseable-output -disable-clang-spi -clang-target arm64-apple-ios26.5 -target-sdk-version 26.5 -target-sdk-name iphoneos26.5 -in-process-plugin-server-path /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -enable-default-cmo -num-threads 3 -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DDMediaRail.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDanmakuEngine.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDanmakuSupport.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDeskLight.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDuoLayout.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYLiveAdaptiveLayout.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYPictureInPicture.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYVideoAmbient.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYVideoFit.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCDeviceNames.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCFeedback.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCFeedbackApp.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCVideoCompressor.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGAdb.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGAuthorView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCameraRing.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCast.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCastPicker.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCencDecryptor.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCompat.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGConsolePane.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCore.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCoreUpdater.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGDetailView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGDisableScrollToTop.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGDiscoverView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGEpisodePlayer.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGFeedView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGFollow.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGGestureGuide.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGHomeView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGImageCache.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGJumpWatch.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGKeychain.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGLibrary.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGMediaCache.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGMineView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGModels.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGNativeCrypto.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGNavCapsule.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGOffline.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGOfflineManager.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGOfflinePicker.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGPlayerScreen.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGPlayerSheets.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGQuality.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGShelfHome.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStorageFiles.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStorageRing.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStorageScreen.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStream.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVInstall.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVInstallView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVRemote.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVRemoteView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTabBarProbe.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTabletop.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTheme.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTrace.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGUpdateChecker.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGUpdateViews.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuoApp.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/LVCore.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/ODDouyinAccount.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/ODNotices.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/PlayerGestureView.o -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/GeneratedAssetSymbols.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DDMediaRail.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDanmakuEngine.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDanmakuSupport.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDeskLight.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYDuoLayout.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYLiveAdaptiveLayout.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYPictureInPicture.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYVideoAmbient.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/DYVideoFit.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCDeviceNames.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCFeedback.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCFeedbackApp.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/FCVideoCompressor.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGAdb.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGAuthorView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCameraRing.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCast.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCastPicker.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCencDecryptor.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCompat.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGConsolePane.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCore.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGCoreUpdater.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGDetailView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGDisableScrollToTop.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGDiscoverView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGEpisodePlayer.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGFeedView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGFollow.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGGestureGuide.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGHomeView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGImageCache.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGJumpWatch.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGKeychain.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGLibrary.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGMediaCache.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGMineView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGModels.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGNativeCrypto.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGNavCapsule.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGOffline.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGOfflineManager.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGOfflinePicker.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGPlayerScreen.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGPlayerSheets.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGQuality.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGShelfHome.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStorageFiles.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStorageRing.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStorageScreen.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGStream.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVInstall.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVInstallView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVRemote.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTVRemoteView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTabBarProbe.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTabletop.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTheme.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGTrace.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGUpdateChecker.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HGUpdateViews.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuoApp.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/LVCore.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/ODDouyinAccount.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/ODNotices.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/PlayerGestureView.o -index-unit-output-path /HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/GeneratedAssetSymbols.o
+LinkAssetCatalog /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Assets.xcassets (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    builtin-linkAssetCatalog --thinned /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app --plist-output /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/AppIcon60x60@2x.png (in target 'HongGuo' from project 'HongGuo')
+note: Emplaced /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/Assets.car (in target 'HongGuo' from project 'HongGuo')
+note: Emplaced /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/AppIcon76x76@2x~ipad.png (in target 'HongGuo' from project 'HongGuo')
+
+ProcessInfoPlistFile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/Info.plist /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Info.plist (in target 'HongGuo' from project 'HongGuo')
+    cd /Users/runner/work/guoduo-build/guoduo-build
+    builtin-infoPlistUtility /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/PkgInfo -expandbuildsettings -format binary -platform iphoneos -additionalcontentfile /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/assetcatalog_generated_info.plist -requiredArchitecture arm64 -o /Users/runner/work/guoduo-build/guoduo-build/build/Build/Products/Release-iphoneos/HongGuo.app/Info.plist
+
+note: Run script build phase '打包 JS 核心' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'HongGuo' from project 'HongGuo')
+** BUILD FAILED **
+
+
+The following build commands failed:
+	CompileSwift normal arm64 (in target 'HongGuo' from project 'HongGuo')
+	SwiftCompile normal arm64 Compiling\ DDMediaRail.swift,\ DYDanmakuEngine.swift,\ DYDanmakuSupport.swift,\ DYDeskLight.swift,\ DYDuoLayout.swift,\ DYLiveAdaptiveLayout.swift,\ DYPictureInPicture.swift,\ DYVideoAmbient.swift,\ DYVideoFit.swift,\ FCDeviceNames.swift,\ FCFeedback.swift,\ FCFeedbackApp.swift,\ FCVideoCompressor.swift,\ HGAdb.swift,\ HGAuthorView.swift,\ HGCameraRing.swift,\ HGCast.swift,\ HGCastPicker.swift,\ HGCencDecryptor.swift,\ HGCompat.swift,\ HGConsolePane.swift,\ HGCore.swift,\ HGCoreUpdater.swift,\ HGDetailView.swift,\ HGDisableScrollToTop.swift,\ HGDiscoverView.swift,\ HGEpisodePlayer.swift,\ HGFeedView.swift,\ HGFollow.swift,\ HGGestureGuide.swift,\ HGHomeView.swift,\ HGImageCache.swift,\ HGJumpWatch.swift,\ HGKeychain.swift,\ HGLibrary.swift,\ HGMediaCache.swift,\ HGMineView.swift,\ HGModels.swift,\ HGNativeCrypto.swift,\ HGNavCapsule.swift,\ HGOffline.swift,\ HGOfflineManager.swift,\ HGOfflinePicker.swift,\ HGPlayerScreen.swift,\ HGPlayerSheets.swift,\ HGQuality.swift,\ HGShelfHome.swift,\ HGStorageFiles.swift,\ HGStorageRing.swift,\ HGStorageScreen.swift,\ HGStream.swift,\ HGTVInstall.swift,\ HGTVInstallView.swift,\ HGTVRemote.swift,\ HGTVRemoteView.swift,\ HGTabBarProbe.swift,\ HGTabletop.swift,\ HGTheme.swift,\ HGTrace.swift,\ HGUpdateChecker.swift,\ HGUpdateViews.swift,\ HongGuoApp.swift,\ LVCore.swift,\ ODDouyinAccount.swift,\ ODNotices.swift,\ PlayerGestureView.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DDMediaRail.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDanmakuEngine.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDanmakuSupport.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDeskLight.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYDuoLayout.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYLiveAdaptiveLayout.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYPictureInPicture.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYVideoAmbient.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/DYVideoFit.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCDeviceNames.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/FCFeedback.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/FCFeedbackApp.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/FCVideoCompressor.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGAdb.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGAuthorView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGCameraRing.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCast.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGCastPicker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCencDecryptor.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/HGCompat.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGConsolePane.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCore.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGCoreUpdater.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGDetailView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGDisableScrollToTop.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGDiscoverView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGEpisodePlayer.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGFeedView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGFollow.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGGestureGuide.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGHomeView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGImageCache.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGJumpWatch.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGKeychain.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGLibrary.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGMediaCache.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGMineView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGModels.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGNativeCrypto.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGNavCapsule.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGOffline.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGOfflineManager.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGOfflinePicker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerScreen.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGPlayerSheets.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGQuality.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGShelfHome.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageFiles.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageRing.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Storage/HGStorageScreen.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGStream.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTVInstall.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTVInstallView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTVRemote.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTVRemoteView.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabBarProbe.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTabletop.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGTheme.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGTrace.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/HGUpdateChecker.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/HGUpdateViews.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/App/HongGuoApp.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Core/LVCore.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/ODDouyinAccount.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/UI/ODNotices.swift /Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/PlayerGestureView.swift /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/DerivedSources/GeneratedAssetSymbols.swift /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/OSLog.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/TipKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Accessibility.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreVideo.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/QuartzCore.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Observation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Foundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/UIKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/ExtensionFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AVFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CryptoKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Combine.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/LightweightCodeRequirements.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/DeveloperToolsSupport.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation2.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreGraphics.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/MediaAccessibility.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/MediaPlayer.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Synchronization.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation3.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_Builtin_float.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/simd.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/DataDetection.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Swift.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreMIDI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/SwiftUICore.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/UniformTypeIdentifiers.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Distributed.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Dispatch.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_StringProcessing.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Darwin.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/PhotosUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/System.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreData.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation1.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/ObjectiveC.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreMedia.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_AVKit_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/os.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Metal.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreText.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AVKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_PhotosUI_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_Concurrency.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreLocation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreAudio.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Spatial.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreTransferable.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/XPC.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Network.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AudioToolbox.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/FileProvider.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Compression.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Photos.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/LocalAuthentication.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AVFAudio.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreImage.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Symbols.swiftmodule/arm64e-apple-ios.swiftmodule /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVKit-1T8MNDG62O9H0MTC4BP7V8PQR.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/IOSurface-A4ZTP9S4JW476SOPR188IWFXN.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UIKit-B08Y6PPYE3UF98MX22N4THIBV.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/DataDetection-CW02UAAUF1VXTMH24O47G4Q8M.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_intrinsics-6476I0F6I674M51U1MU5OPW07.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UserNotifications-ATQHZCK3PYP9LWBV7E3PHV7BM.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ptrcheck-8ZC2OWG919TYEYQZA42XMYESY.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CFNetwork-ATHHKXNLINZ044EZV0BZAJ03U.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdint-37RJ9R913H7195JSRH6Y8ERR5.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_tgmath-C8M9AFLVRA35NHUH706CFNA0O.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVFoundation-AQWOLLCF2VBVEII7GVFZ9I9JE.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreVideo-BNE6HIN0LE7IRYNM7HVAM5FR3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Security-341WVI8PU49ZUN53GS7WAEFNM.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation3-7SD3NA10VE7KZ5BRC0ZSMLL48.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_AvailabilityInternal-1ZNGRV7GQ5RYHKKNRJUVWH420.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Metal-BR6BX39O2UWBSRJYG9IKZWMLW.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation2-DHH2AWOBOTKZYNMUQ53EMO50S.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Foundation-6CQ9008OBF48U5IZCYQP5BO17.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/PhotosUI-PWLBGEQ0MREAJMNL1W87JHW.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreAudioTypes-DHXX6QGCGNO3REOVPPRMIEFIU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_DarwinFoundation1-53PRFWZ4R6WJ8O8FPP3Z7R7YO.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/DeveloperToolsSupport-1DYYVA4I348UADKB4BFAMEBN3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreData-5QB66QSGA2LITEJ12B01B5J8O.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreMIDI-2KV9CS399TJIZ678I46S6YR6Q.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AudioToolbox-EZVWV33G5FLC5ELZOUH34VOBM.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreText-VEXNXLA5MZOWWUQ434LQ9FZE.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaToolbox-1UEKCNF7E0WORVWAN3CW4PG45.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UIUtilities-28ZU2Z9E3Q2NRUHW6D1YLFOOW.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Network-A35VA5DT25V6LL10WBEXYCOW2.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Photos-9E5YE719YJH77AW1TK7H5BMMV.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os-BV5MOFB4XH5CE0OQZ9AKM1VRU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/UniformTypeIdentifiers-A0YKYAG2MZ93ORGIU6544HXN1.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Compression-27MAMC5K2JJGTQE4TGJX90SW3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ptrauth-4NELXOQUJN796DRMAM2NLM887.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/JavaScriptCore-3R9ZXZVJGMZ6IBEJCDBZGA4GO.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/sys_types-7ZUXR7ZMVEY134M6TX3K7QDBQ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/FileProvider-58AU1N1AS5MR7I0UWPOECVHFU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdbool-1TMO25YB1AFY8XN4IFZNY34PX.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ObjectiveC-E966E3POLJWKET9TSUHAGPDPQ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreImage-4QGHDVCIRZ88CFS61A2TIQWD6.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MachO-BMN7SX3BHRDME07RD6QX7MSWU.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ImageIO-CQZSI8PT12L8GIPNP0I5BPS95.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Darwin-7WXK30J7KDH2ZPBL4LFSEMXZF.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/simd-ETVFFWLEUZI9CECAP3WKVIZJ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaAccessibility-CD0LAD7W3J48R7WCYSCI5NRV3.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftShims-1RGPD3FN3I5WTOXK5FYHCIFPO.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdarg-2W6BP51DIKNWDFGT3QYTKGPDJ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreFoundation-3SMNG57MTTB5RB1141MRYTQVK.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Accessibility-2OC1XRJ7OXQAY3K15AK7ENL2A.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/LocalAuthentication-E8KDTZZZF035GLNQ3OBVEPBSC.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os_object-8GAJXT2WZ85V2JG7QQIJUNVI8.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stdatomic-DD1NLNU61BG7ZPCCFT0379ZRX.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_LocationEssentials-A0AZIGYSDSS8IJW3E4D6P9QIJ.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreAudio-3MR54NAYRE837NT3KSJE6XTL7.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_stddef-DHG1GNCHIRSCSNAXG8OPK52FA.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/OSLog-D171R2U2T6ZQ1NJI9MOQVRS4C.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVFAudio-ASCDZ3S46DEWVSGOXC5H5740U.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_SwiftConcurrencyShims-60JGL9H59GF75GFF4ODL8ORH0.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/ExtensionFoundation-233TNX20AMHCGZ669BU6YHZKS.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreGraphics-6GR4DJVLJGQP4NW0P3AW41XOY.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_float-DUL97YM40O6FQ9DKRNEVEIWZS.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CommonCrypto-231XP73AJ7EYOQSDID0NB2N7.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreLocation-1B7NAT29EXQ5KN33B7MF5VARG.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Dispatch-ECU6LNLBA8R98HE3ALYCTB17K.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftUICore-2U18LVQYGYPQXJT918VKLWJ8F.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreMedia-89M6WGLF6ILX5BHBO4MZGP5K4.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_inttypes-4BS9VREOPUNTIVYW35SNDR0ZP.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/CoreTransferable-7REM9FPNH3U4IVCWK51MFU21K.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/MediaPlayer-CILI364FJRCRXBBZ33C5TN2V1.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/AVRouting-BCJPZSTZ6I6TFMX52HYKXQLU6.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/QuartzCore-EZ711Y5KRO4GFCEHQQUSTPD70.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/_Builtin_limits-9WU5YNYDHBABUY6UE0N06DIB0.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/os_workgroup-BT25X9K1FD72NGSYI1TFFGDD2.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/XPC-9ZFYQUX3EE0ZN2HPFG4FT0RCH.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Spatial-BDSPQ7JQQCY1VOPD44AUYOOMK.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/dnssd-7PXZ9CRWST6UMEG9VI3O6RFG8.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/Symbols-CLG10I5X25VZH6DZ4KKLQNWK7.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/OpenGLES-68V1D2NQNN8OJBNHJNO29APXF.pcm /Users/runner/work/guoduo-build/guoduo-build/build/ModuleCache.noindex/SwiftUI-5L31H058Z9K9D4O1J48JKDS5.pcm /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-dependencies-1.json /Users/runner/work/guoduo-build/guoduo-build/build/Build/Intermediates.noindex/HongGuo.build/Release-iphoneos/HongGuo.build/Objects-normal/arm64/HongGuo-primary-Bridging-header.pch (in target 'HongGuo' from project 'HongGuo')
+	Building project HongGuo with scheme HongGuo and configuration Release
+(3 failures)
