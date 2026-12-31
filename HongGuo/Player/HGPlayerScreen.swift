@@ -46,6 +46,29 @@ struct HGFeedChromeKey: PreferenceKey {
     static func reduce(value: inout HGFeedChrome?, nextValue: () -> HGFeedChrome?) { if let n = nextValue() { value = n } }
 }
 
+/// 判断一张图是不是「黑场」：缩到 16x16 算平均亮度（开场淡入的帧都很黑，直接拿去顶会露黑）
+enum HGShot {
+final class Box: @unchecked Sendable { static let shared = Box(); var cache: [ObjectIdentifier: Bool] = [:] }
+static func isBlack(_ img: UIImage) -> Bool {
+    let key = ObjectIdentifier(img)
+    if let v = Box.shared.cache[key] { return v }
+    var black = false
+    if let cg = img.cgImage {
+        let w = 16, h = 16
+        var buf = [UInt8](repeating: 0, count: w * h)
+        if let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8,
+                               bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+                               bitmapInfo: CGImageAlphaInfo.none.rawValue) {
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            let mean = buf.reduce(0) { $0 + Int($1) } / (w * h)
+            black = mean < 14
+        }
+    }
+    Box.shared.cache[key] = black
+    return black
+}
+}
+
 struct HGPlayerScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -1147,29 +1170,7 @@ struct HGPlayerScreen: View {
         }
     }
 
-    /// 判断一张图是不是「黑场」：缩到 16x16 算平均亮度（开场淡入的帧都很黑，直接拿去顶会露黑）
-enum HGShot {
-    final class Box: @unchecked Sendable { static let shared = Box(); var cache: [ObjectIdentifier: Bool] = [:] }
-    static func isBlack(_ img: UIImage) -> Bool {
-        let key = ObjectIdentifier(img)
-        if let v = Box.shared.cache[key] { return v }
-        var black = false
-        if let cg = img.cgImage {
-            let w = 16, h = 16
-            var buf = [UInt8](repeating: 0, count: w * h)
-            if let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8,
-                                   bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
-                                   bitmapInfo: CGImageAlphaInfo.none.rawValue) {
-                ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
-                let mean = buf.reduce(0) { $0 + Int($1) } / (w * h)
-                black = mean < 14
-            }
-        }
-        Box.shared.cache[key] = black
-        return black
-    }
-}
-/// 跟详情页红色「播放」按钮同一件事：拿整部剧的集数，从当前这集开播
+    /// 跟详情页红色「播放」按钮同一件事：拿整部剧的集数，从当前这集开播
     private func playWholeSeries() {
         let base = session.series
         let cur = session.episode
