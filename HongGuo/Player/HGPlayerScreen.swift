@@ -724,7 +724,7 @@ struct HGPlayerScreen: View {
         posterHoldToken += 1
         let token = posterHoldToken
         posterHold = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             if posterHoldToken == token { posterHold = false }
         }
     }
@@ -775,7 +775,7 @@ struct HGPlayerScreen: View {
             // 切换视频时看到的那一下「跳」就是它。
             if !pausedByUser, let still = fallbackStill ?? handoff {
                 posterView(still, size: size)
-                    .opacity(displayReady || !posterHold ? 0 : 1)
+                    .opacity(posterHold || !displayReady ? 1 : 0)
                     .animation(.easeOut(duration: 0.25), value: displayReady)
                     .animation(.easeOut(duration: 0.25), value: posterHold)
                     .onAppear { if !displayReady { armPosterHold() } }
