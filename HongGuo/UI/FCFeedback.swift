@@ -627,12 +627,14 @@ struct FCFeedbackScreen: View {
             }
             .listRowBackground(FCFeedbackApp.surface)
 
-            Section {
-                FCLogRow(on: $attachLog, bytes: logBytes)
-            } footer: {
-                Text("记录 App 里的操作和播放出错情况，帮开发者更快找到问题。不含账号密码，昵称会替换成代号。")
+            if logBytes != nil {
+                Section {
+                    FCLogRow(on: $attachLog, bytes: logBytes)
+                } footer: {
+                    Text("记录 App 里的操作和播放出错情况，帮开发者更快找到问题。不含账号密码，昵称会替换成代号。")
+                }
+                .listRowBackground(FCFeedbackApp.surface)
             }
-            .listRowBackground(FCFeedbackApp.surface)
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
