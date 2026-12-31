@@ -738,8 +738,12 @@ struct HGPlayerScreen: View {
         let _ = keepStill(displayReady: displayReady, ep: ep)
         // 兜底帧顺序重排 + 亮度过滤：海报是「第 0 秒抓的帧」，很多集开场本来是黑场，
         // 抓到的那张本身就是黑的 —— 拿出来顶结果照样一片黑。所以先挑「不黑」的那张。
-        let fallbackStill: UIImage? = [session.posters[ep.vid],
-                                       session.lastStill,
+        // DouDuo（同源抖音壳）的做法：首帧出来前盖「封面图」（网格里早就缓存过，立刻就有），
+        // 而不是本地抓帧——抓帧要么慢、要么抓到淡入黑场。这里封面已由 DYCoverArt 缓存，同步可取。
+        let coverStill: UIImage? = coverArt ?? DYCoverArt.cached(session.series.coverURL)
+        let fallbackStill: UIImage? = [session.lastStill,
+                                       coverStill,
+                                       session.posters[ep.vid],
                                        i > 0 ? session.posters[session.episodes[i - 1].vid] : nil]
             .compactMap { $0 }
             .first { !HGShot.isBlack($0) }
