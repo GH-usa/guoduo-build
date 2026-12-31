@@ -291,12 +291,12 @@ final class HGPlaybackSession {
         // 从专辑架点进来：盒面那台播放器当作「预备好的当前集」，start 时直接转正接着放
         if !feedMode, let h = r.handoff, r.episodes.indices.contains(r.index), r.episodes[r.index].vid == h.vid {
             standby = Slot(vid: h.vid, player: h.player, item: h.item, output: h.output, asset: h.asset, loader: h.loader)
-            h.player.automaticallyWaitsToMinimizeStalling = false
+            h.player.automaticallyWaitsToMinimizeStalling = true
             h.player.isMuted = false
             returnsToShelf = true
         }
         if !feedMode && r.fromShelf { returnsToShelf = true }
-        player.automaticallyWaitsToMinimizeStalling = false
+        player.automaticallyWaitsToMinimizeStalling = true
         player.allowsExternalPlayback = true
         externalObs = player.observe(\.isExternalPlaybackActive, options: [.new]) { p, _ in
             HGTrace.log("cast 系统投屏 active=\(p.isExternalPlaybackActive)")
@@ -843,7 +843,6 @@ final class HGPlaybackSession {
         let item = AVPlayerItem(asset: asset)
         // 前向缓冲拉到 6 秒：真机日志「player ep1 卡住 pos=4 缓冲到 4」——播到 4 秒时缓冲也才 4 秒，
         // 默认前向缓冲只有一两秒，源稍慢就原地等。拉长后 AVPlayer 会提前把后面几秒要到本地。
-        item.preferredForwardBufferDuration = 0
         let out = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
         item.add(out)   // 环境光取帧输出：起播前就挂（起播后再挂会让管线重建）
         item.audioTimePitchAlgorithm = .timeDomain
@@ -953,7 +952,6 @@ final class HGPlaybackSession {
         let item = AVPlayerItem(asset: asset)
         // 前向缓冲拉到 6 秒：真机日志「player ep1 卡住 pos=4 缓冲到 4」——播到 4 秒时缓冲也才 4 秒，
         // 默认前向缓冲只有一两秒，源稍慢就原地等。拉长后 AVPlayer 会提前把后面几秒要到本地。
-        item.preferredForwardBufferDuration = 0
         let out = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
         item.add(out)
         item.audioTimePitchAlgorithm = .timeDomain
