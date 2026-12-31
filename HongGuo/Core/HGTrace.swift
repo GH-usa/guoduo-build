@@ -9,8 +9,17 @@ enum HGTrace {
     private static let fmt: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm:ss.SSS"; return f }()
     private static let maxBytes: UInt64 = 2 * 1024 * 1024
     nonisolated(unsafe) private static var seen = Set<String>()
+    /// 输出日志开关：false = 完全不写日志文件（用户要求删除输出日志；排查问题时改回 true 即可恢复）
+    static let enabled = false
+    /// 启动时清掉历史输出日志（hg-trace.log / 旧的 ddlog.txt）
+    static func purge() {
+        try? FileManager.default.removeItem(at: url)
+        let legacy = url.deletingLastPathComponent().appendingPathComponent("ddlog.txt")
+        try? FileManager.default.removeItem(at: legacy)
+    }
     /// 同一行只记一次（视图 body 里调用，避免刷屏）
     static func once(_ s: String) {
+        guard enabled else { return }
         q.async {
             guard !seen.contains(s) else { return }
             seen.insert(s)
@@ -18,6 +27,7 @@ enum HGTrace {
         }
     }
     static func log(_ s: String) {
+        guard enabled else { return }
         let line = "\(fmt.string(from: Date())) \(s)\n"
         q.async {
             if let h = try? FileHandle(forWritingTo: url) {
