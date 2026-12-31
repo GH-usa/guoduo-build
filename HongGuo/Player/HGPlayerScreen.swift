@@ -1149,10 +1149,10 @@ struct HGPlayerScreen: View {
 
     /// 判断一张图是不是「黑场」：缩到 16x16 算平均亮度（开场淡入的帧都很黑，直接拿去顶会露黑）
 enum HGShot {
-    private static var cache: [ObjectIdentifier: Bool] = [:]
+    final class Box: @unchecked Sendable { static let shared = Box(); var cache: [ObjectIdentifier: Bool] = [:] }
     static func isBlack(_ img: UIImage) -> Bool {
         let key = ObjectIdentifier(img)
-        if let v = cache[key] { return v }
+        if let v = Box.shared.cache[key] { return v }
         var black = false
         if let cg = img.cgImage {
             let w = 16, h = 16
@@ -1165,7 +1165,7 @@ enum HGShot {
                 black = mean < 14
             }
         }
-        cache[key] = black
+        Box.shared.cache[key] = black
         return black
     }
 }
