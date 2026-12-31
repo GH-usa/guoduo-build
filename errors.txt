@@ -1,4 +1,4 @@
-== 失败环境 2026-12-30T15:08:32Z
+== 失败环境 2026-12-31T01:02:06Z
 -- 步骤进度 --
 == Select Xcode
 Xcode 26.6
@@ -15,7 +15,21 @@ Build version 17F113
 ⚙️  Writing project...
 Created project at /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
 == Build
+== Select Xcode
+Xcode 26.6
+Build version 17F113
+== Install xcodegen
+✔︎ Bottle Manifest xcodegen (2.49.1)
+[32m==>[0m [1mFetching downloads for: [32mxcodegen[39m[0m
+✔︎ Bottle xcodegen (2.49.1)
+[34m==>[0m [1mPouring xcodegen--2.49.1.arm64_tahoe.bottle.tar.gz[0m
+🍺  /opt/homebrew/Cellar/xcodegen/2.49.1: 38 files, 10MB
+== Generate project
+⚙️  Generating plists...
+⚙️  Generating project...
+⚙️  Writing project...
+Created project at /Users/runner/work/guoduo-build/guoduo-build/HongGuo.xcodeproj
+== Build
 -- 编译错误 --
-/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGNavCapsule.swift:1213:55: error: value of type 'HGDetail' has no member 'series'
-/Users/runner/work/guoduo-build/guoduo-build/HongGuo/App/HongGuoApp.swift:353:62: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+/Users/runner/work/guoduo-build/guoduo-build/HongGuo/Player/HGEpisodePlayer.swift:911:17: error: cannot find 'HGShot' in scope
 ** BUILD FAILED **
