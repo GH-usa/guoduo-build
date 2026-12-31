@@ -735,7 +735,6 @@ struct HGPlayerScreen: View {
             || ((session.slot(for: i)).map { HGVideoLayer.wasShown($0.player, tag: ep.vid) } ?? false)
         // 兜底帧：这一集自己的首帧海报还没合成好 → 拿相邻集（多半是刚播的那集）已缓存的海报顶 0.1 秒。
         // 纯黑兜底就是刷视频时「闪一下」的来源：新页画面层还没出第一帧，这里却什么都没有。
-        let _ = keepStill(displayReady: displayReady, ep: ep)
         // 兜底帧顺序重排 + 亮度过滤：海报是「第 0 秒抓的帧」，很多集开场本来是黑场，
         // 抓到的那张本身就是黑的 —— 拿出来顶结果照样一片黑。所以先挑「不黑」的那张。
         // DouDuo（同源抖音壳）的做法：首帧出来前盖「封面图」（网格里早就缓存过，立刻就有），
@@ -1162,18 +1161,6 @@ struct HGPlayerScreen: View {
     // MARK: 下胶囊（DouDuo 概念模式）
 
     /// 胶囊 5 格跟首页同一根：首页 / 推荐 / 搜索 / 我的 / 更多
-    /// 画面一出就把这帧存下来当「接力帧」，下一集切换瞬间拿它顶住（比异步抓帧可靠）
-    private func keepStill(displayReady: Bool, ep: HGEpisode) {
-        guard displayReady, session.lastStillTag != ep.vid else { return }
-        DispatchQueue.main.async {
-            guard session.lastStillTag != ep.vid else { return }
-            if let shot = session.grabHoldFrame() {
-                session.lastStill = shot
-                session.lastStillTag = ep.vid
-            }
-        }
-    }
-
     /// 跟详情页红色「播放」按钮同一件事：拿整部剧的集数，从当前这集开播
     private func playWholeSeries() {
         let base = session.series
