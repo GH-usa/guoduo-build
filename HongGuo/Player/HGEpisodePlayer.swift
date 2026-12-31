@@ -843,7 +843,7 @@ final class HGPlaybackSession {
         let item = AVPlayerItem(asset: asset)
         // 前向缓冲拉到 6 秒：真机日志「player ep1 卡住 pos=4 缓冲到 4」——播到 4 秒时缓冲也才 4 秒，
         // 默认前向缓冲只有一两秒，源稍慢就原地等。拉长后 AVPlayer 会提前把后面几秒要到本地。
-        item.preferredForwardBufferDuration = 2
+        item.preferredForwardBufferDuration = 0
         let out = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
         item.add(out)   // 环境光取帧输出：起播前就挂（起播后再挂会让管线重建）
         item.audioTimePitchAlgorithm = .timeDomain
@@ -953,7 +953,7 @@ final class HGPlaybackSession {
         let item = AVPlayerItem(asset: asset)
         // 前向缓冲拉到 6 秒：真机日志「player ep1 卡住 pos=4 缓冲到 4」——播到 4 秒时缓冲也才 4 秒，
         // 默认前向缓冲只有一两秒，源稍慢就原地等。拉长后 AVPlayer 会提前把后面几秒要到本地。
-        item.preferredForwardBufferDuration = 2
+        item.preferredForwardBufferDuration = 0
         let out = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
         item.add(out)
         item.audioTimePitchAlgorithm = .timeDomain
